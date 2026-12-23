@@ -102,6 +102,10 @@ _Avoid_: AI, bot, chat, copilot
 A write the AI Assistant has filled in. It does nothing until the User who asked for it confirms it.
 _Avoid_: suggestion, draft, pending action
 
+**Plan**:
+Written steps a Household agreed in advance for a situation, with a Member named against each step. A named step is not a Commitment: it has no due date and nothing happens today.
+_Avoid_: procedure, playbook, checklist
+
 **Notification**:
 A message the worker sends to a Member's device or inbox, such as a Chore reminder or an upcoming event. It goes out by Web Push, or by email when SMTP is set.
 _Avoid_: alert, ping
