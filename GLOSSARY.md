@@ -29,6 +29,10 @@ A User who manages a Household's Members, invites and settings. Every Household 
 A User who can use every module in a Household but cannot manage it.
 _Avoid_: parent, standard user
 
+**Helper**:
+A User who takes part in a Household but can only change what they added themselves. They cannot manage the Household, and they cannot leave it.
+_Avoid_: kid, child, minor, restricted, limited
+
 **Claim**:
 When a User takes over a Member that an adult created without a login, so that person can now sign in.
 _Avoid_: activate, convert
