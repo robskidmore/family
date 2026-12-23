@@ -37,6 +37,10 @@ _Avoid_: kid, child, minor, restricted, limited
 When a User takes over a Member that an adult created without a login, so that person can now sign in.
 _Avoid_: activate, convert
 
+**Subject**:
+The Member a note or Journal entry is about. A Subject never sees what is written about them, whatever their role.
+_Avoid_: target, owner, topic
+
 **Kiosk**:
 A shared screen, such as a wall tablet, that shows one Household and lets Members without a login use it.
 _Avoid_: display mode, tablet view
@@ -69,6 +73,10 @@ _Avoid_: round robin, schedule
 **Notification**:
 A message the worker sends to a Member's device or inbox, such as a Chore reminder or an upcoming event. It goes out by Web Push, or by email when SMTP is set.
 _Avoid_: alert, ping
+
+**Private entry**:
+A Journal entry or Note that only the User who wrote it can read. The one thing an Admin cannot see.
+_Avoid_: personal note, secret, hidden
 
 ### Running the app
 
