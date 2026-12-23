@@ -94,6 +94,14 @@ _Avoid_: purchase, claim, cash out
 A credit or a Redemption waiting on an Adult or an Admin. Marking a Chore done does not add points until its Approval goes through.
 _Avoid_: review, pending, request
 
+**AI Assistant**:
+A plain-words front door to what the app already knows. It never works an answer out and never performs a write. Off until a Household configures a model.
+_Avoid_: AI, bot, chat, copilot
+
+**Proposed change**:
+A write the AI Assistant has filled in. It does nothing until the User who asked for it confirms it.
+_Avoid_: suggestion, draft, pending action
+
 **Notification**:
 A message the worker sends to a Member's device or inbox, such as a Chore reminder or an upcoming event. It goes out by Web Push, or by email when SMTP is set.
 _Avoid_: alert, ping

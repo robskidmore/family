@@ -6,6 +6,16 @@ So the AI Assistant is a front door, not the mechanism. Any question the product
 
 This holds for every module that answers a question, not only Agreements. Plans, Goals and Habits, and the Reading List all face the same pull, and all follow this rule.
 
+## The same rule for writes
+
+The Assistant also takes an instruction in plain words, not only a question, and the rule does not change: it never performs a write itself.
+
+A read runs straight away, scoped to the asking User exactly as the rest of the API scopes them, so the Assistant can never return a row that User could not open. A write becomes a **Proposed change**: the Assistant fills the form in, the User reads it back and confirms or declines, and the normal API does the work. Nothing happens until that confirmation.
+
+This is the pattern the Rebound assistant uses, where a tool call is run as a read, proposed, or refused for a name that was never offered.
+
+Two things follow. A mis-parsed instruction is visible before it lands, rather than after. And a small local model becomes a wording problem rather than a correctness one, which matters because the #43 research measured no quality for 1B to 4B models and warned that they invent rules.
+
 ## Considered options
 
 - **Let the model read the prose and decide.** Cheapest to build and the reason to want an assistant. It makes the feature useless for the Households that never set up a model, and the #43 research warns that 1B to 4B local models invent a rule when none covers the question. ADR 0001 also rules out a feature that only Hosted Households get, and a model nobody self-hosts is close to that.
