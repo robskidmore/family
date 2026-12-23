@@ -78,6 +78,22 @@ _Avoid_: rule, contract, policy
 A named thing a Household grants under an Agreement's conditions, such as screen time. The app reports whether a Member has it right now, and why.
 _Avoid_: reward, permission, perk
 
+**Balance**:
+The points a Member has saved. Every module that credits points credits the same Balance, and a Household decides what a point is worth.
+_Avoid_: score, stars, wallet, allowance
+
+**Reward**:
+Something a Household offers in exchange for points, at a price it sets.
+_Avoid_: prize, treat, perk
+
+**Redemption**:
+A Member's request to spend points on a Reward. The points leave their Balance when an Adult approves it.
+_Avoid_: purchase, claim, cash out
+
+**Approval**:
+A credit or a Redemption waiting on an Adult or an Admin. Marking a Chore done does not add points until its Approval goes through.
+_Avoid_: review, pending, request
+
 **Notification**:
 A message the worker sends to a Member's device or inbox, such as a Chore reminder or an upcoming event. It goes out by Web Push, or by email when SMTP is set.
 _Avoid_: alert, ping
