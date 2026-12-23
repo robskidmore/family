@@ -70,6 +70,14 @@ _Avoid_: task, job
 A Chore's list of Members who take turns being assigned it.
 _Avoid_: round robin, schedule
 
+**Agreement**:
+Written terms binding one or more named Members, which take effect when each of them accepts. Changing the terms makes a new version to accept, and keeps the old one.
+_Avoid_: rule, contract, policy
+
+**Privilege**:
+A named thing a Household grants under an Agreement's conditions, such as screen time. The app reports whether a Member has it right now, and why.
+_Avoid_: reward, permission, perk
+
 **Notification**:
 A message the worker sends to a Member's device or inbox, such as a Chore reminder or an upcoming event. It goes out by Web Push, or by email when SMTP is set.
 _Avoid_: alert, ping
