@@ -114,6 +114,10 @@ _Avoid_: sitting, session, event
 One thing a Member agreed to do, with a due date. Often made in a Meeting, but a Member can make one anywhere. Unlike a Chore, it happens once and nobody takes turns at it.
 _Avoid_: task, to-do, action item, follow-up
 
+**Plan**:
+Written steps a Household agreed in advance for a situation, with a Member named against each step. A named step is not a Commitment: it has no due date and nothing happens today.
+_Avoid_: procedure, playbook, checklist
+
 **Notification**:
 A message the worker sends to a Member's device or inbox, such as a Chore reminder or an upcoming event. It goes out by Web Push, or by email when SMTP is set.
 _Avoid_: alert, ping
