@@ -102,6 +102,18 @@ _Avoid_: AI, bot, chat, copilot
 A write the AI Assistant has filled in. It does nothing until the User who asked for it confirms it.
 _Avoid_: suggestion, draft, pending action
 
+**Council**:
+A standing conversation with a named set of attendees. A Household's Family, Executive and Limited Councils, and a One on One, differ only in who attends.
+_Avoid_: council meeting (as one thing), committee, forum
+
+**Meeting**:
+One sitting of a Council, with its own agenda and notes. A note can be marked as a decision.
+_Avoid_: sitting, session, event
+
+**Commitment**:
+One thing a Member agreed to do, with a due date. Often made in a Meeting, but a Member can make one anywhere. Unlike a Chore, it happens once and nobody takes turns at it.
+_Avoid_: task, to-do, action item, follow-up
+
 **Notification**:
 A message the worker sends to a Member's device or inbox, such as a Chore reminder or an upcoming event. It goes out by Web Push, or by email when SMTP is set.
 _Avoid_: alert, ping
