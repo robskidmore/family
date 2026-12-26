@@ -62,5 +62,7 @@ five on commit d226997. The QA Journey:
   and `/sign-up?token=` from the link on the invite page. Each needs the
   hydration guard from `../SKILL.md`, or the form submits as a plain GET and the
   URL never changes.
-- The repo's own `apps/e2e/tests/invite-claim.spec.ts` covers this flow but
-  fails at HEAD. See "What is broken right now" in `../SKILL.md`.
+- The repo's own `apps/e2e/tests/invite-claim.spec.ts` covers this flow on the
+  Compose stack. It gives the invitee its own browser context with an empty
+  storage state, because a context from Playwright's `browser` fixture
+  otherwise inherits `test.use` and arrives as the Admin.

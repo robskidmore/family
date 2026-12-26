@@ -17,10 +17,9 @@ Two ways to run the app:
   default, and the helpers below do it.
 - **The full Compose stack** (`pnpm test:e2e`), which builds the production
   image and runs `web`, `worker`, `realtime` and `postgres` together. Minutes,
-  and it takes over ports 3000 and 5432. It is also broken at HEAD, see
-  [What is broken right now](#what-is-broken-right-now). Reach for it only for
-  a QA Journey that needs the worker, the realtime service, or the production
-  build.
+  and it takes over ports 3000 and 5432. Reach for it only for a QA Journey
+  that needs the worker, the realtime service, or the production build, and
+  read [What the Compose stack needs](#what-the-compose-stack-needs) first.
 
 `features/` maps the user-facing features and names the QA Journey for each.
 
@@ -218,22 +217,19 @@ If a QA Journey used the Compose stack, tear it down too:
 | `qa-down.sh <worktree>`            | Stops the dev server and removes the container.                  |
 | `journeys/*.qa.spec.ts`            | QA Journeys already proven against this app.                     |
 
-## What is broken right now
+## What the Compose stack needs
 
-Checked on commit d226997, 2026-12-26.
+Checked on 2026-12-26 with `pnpm test:e2e` green, 9 of 9.
 
-1. **The Compose stack cannot start.** `docker-compose.yml` mounts
-   `postgres-data` at `/var/lib/postgresql/data`, which `postgres:18-alpine`
-   refuses: from 18 the image keeps its data in `/var/lib/postgresql/18/docker`
-   and rejects a mount at the old path, even with an empty volume. The
-   container restarts in a loop with "there appears to be PostgreSQL data in
-   /var/lib/postgresql/data (unused mount/volume)", so `docker compose up -d`,
-   the README quick start, and `pnpm test:e2e` all fail. Mounting
-   `postgres-data:/var/lib/postgresql` instead starts cleanly.
-2. **Four of the five e2e spec files fail against a real instance.** Every spec
-   that signs in trips the ambiguous `Sign in` button, `invite.spec.ts` and
-   `invite-claim.spec.ts` click `Sign out` on `/members` where no such button
-   exists, `invite-claim.spec.ts` also trips the ambiguous `Name` label and
-   `Alex` text, and `household.spec.ts` trips `getByRole("alert")`. Only
-   `household.spec.ts`'s first test passes. CI has never run on this repo, and
-   finding 1 means the suite never reached the browser, so these went unseen.
+- `BETTER_AUTH_URL` has to name the origin people reach the app on, or Better
+  Auth answers every sign-in and sign-up with "Invalid origin". Compose defaults
+  it to `http://localhost:3000`, and `qa-up.sh` sets it to the worktree's port.
+  A QA Journey served from any other host or port sets it too.
+- `AUTH_RATE_LIMIT=off` is how the e2e suite gets through: Better Auth limits
+  sign-in and sign-up per IP, and a scripted run is one very busy address. A QA
+  Journey that signs several people in needs it too, or the third one is told
+  "Too many requests".
+- The Postgres volume mounts at `/var/lib/postgresql`, not the pre-18
+  `/var/lib/postgresql/data`, which the image refuses to start against.
+- The web container's healthcheck asks `127.0.0.1`, not `localhost`: inside the
+  container that resolves to `::1` first, and the server listens on IPv4.
