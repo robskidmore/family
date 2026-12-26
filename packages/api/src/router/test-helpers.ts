@@ -1,3 +1,4 @@
+import type { Mailer } from "@family/auth";
 import type { Database } from "@family/db/client";
 import { member, user } from "@family/db/schema";
 
@@ -9,7 +10,12 @@ const createCaller = createCallerFactory(appRouter);
 /** Fakes a signed-in User: a session, backed by a real User row for the FK. */
 export async function callerFor(
   db: Database,
-  opts: { userId: string; name: string; activeHouseholdId?: string },
+  opts: {
+    userId: string;
+    name: string;
+    activeHouseholdId?: string;
+    mailer?: Mailer | null;
+  },
 ) {
   await db
     .insert(user)
@@ -31,6 +37,8 @@ export async function callerFor(
         },
       },
       activeHouseholdId: opts.activeHouseholdId ?? null,
+      mailer: opts.mailer ?? null,
+      baseUrl: "https://family.example.com",
     }),
   );
 }

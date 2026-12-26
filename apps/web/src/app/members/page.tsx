@@ -1,3 +1,4 @@
+import { smtpEnabled } from "~/server/mailer";
 import { AddMemberForm } from "./add-member-form";
 import { requireHouseholdMembership } from "./household-membership";
 import { HouseholdSettingsForm } from "./household-settings-form";
@@ -39,7 +40,7 @@ export default async function MembersPage() {
       </ul>
 
       {isAdmin && <AddMemberForm />}
-      {isAdmin && <InvitesPanel />}
+      {isAdmin && <InvitesPanel smtpEnabled={smtpEnabled} />}
       {isAdmin && <HouseholdSettingsForm household={household} />}
     </main>
   );

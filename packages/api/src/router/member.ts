@@ -1,8 +1,12 @@
 import { TRPCError } from "@trpc/server";
 import { z } from "zod/v4";
 
+import {
+  generateTemporaryPassword,
+  hashCredentialPassword,
+} from "@family/auth";
 import { and, eq, isNotNull, isNull } from "@family/db";
-import { member } from "@family/db/schema";
+import { account, member } from "@family/db/schema";
 
 import {
   createTRPCRouter,
@@ -107,5 +111,59 @@ export const memberRouter = createTRPCRouter({
         .returning();
       if (!restored) throw new TRPCError({ code: "NOT_FOUND" });
       return restored;
+    }),
+
+  /**
+   * Sets a fresh password for a Member's User, so an Admin can hand it out
+   * without SMTP. Admin only, and only for a Member of the active Household.
+   */
+  resetPassword: householdAdminProcedure
+    .input(idInput)
+    .mutation(async ({ ctx, input }) => {
+      const [target] = await ctx.db
+        .select({ userId: member.userId })
+        .from(member)
+        .where(
+          and(eq(member.id, input.id), eq(member.householdId, ctx.householdId)),
+        )
+        .limit(1);
+      if (!target) throw new TRPCError({ code: "NOT_FOUND" });
+      if (!target.userId) {
+        throw new TRPCError({
+          code: "BAD_REQUEST",
+          message: "This Member has no login",
+        });
+      }
+
+      const temporaryPassword = generateTemporaryPassword();
+      const passwordHash = await hashCredentialPassword(temporaryPassword);
+
+      const [existingAccount] = await ctx.db
+        .select({ id: account.id })
+        .from(account)
+        .where(
+          and(
+            eq(account.userId, target.userId),
+            eq(account.providerId, "credential"),
+          ),
+        )
+        .limit(1);
+
+      if (existingAccount) {
+        await ctx.db
+          .update(account)
+          .set({ password: passwordHash })
+          .where(eq(account.id, existingAccount.id));
+      } else {
+        await ctx.db.insert(account).values({
+          id: crypto.randomUUID(),
+          userId: target.userId,
+          accountId: target.userId,
+          providerId: "credential",
+          password: passwordHash,
+        });
+      }
+
+      return { temporaryPassword };
     }),
 });

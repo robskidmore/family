@@ -21,15 +21,29 @@ import {
   publicProcedure,
 } from "../trpc";
 
-const createInput = z.object({ role: z.enum(memberRoles) });
+const createInput = z.object({
+  role: z.enum(memberRoles),
+  email: z.string().trim().email().optional(),
+});
 const idInput = z.object({ id: z.string() });
 const tokenInput = z.object({ token: z.string().min(1) });
 
 export const inviteRouter = createTRPCRouter({
-  /** Creates an invite for the active Household and returns its one-time token. Adult or Admin. */
+  /**
+   * Creates an invite for the active Household and returns its one-time
+   * token. Adult or Admin. Emails the link instead of just returning it when
+   * `email` is given, which needs SMTP configured.
+   */
   create: householdAdultProcedure
     .input(createInput)
     .mutation(async ({ ctx, input }) => {
+      if (input.email && !ctx.mailer) {
+        throw new TRPCError({
+          code: "BAD_REQUEST",
+          message: "This instance has no email configured",
+        });
+      }
+
       const token = generateInviteToken();
       const [created] = await ctx.db
         .insert(invite)
@@ -43,11 +57,25 @@ export const inviteRouter = createTRPCRouter({
         .returning();
       if (!created) throw new Error("Invite insert returned no row");
 
+      if (input.email && ctx.mailer) {
+        const [joining] = await ctx.db
+          .select({ name: household.name })
+          .from(household)
+          .where(eq(household.id, ctx.householdId))
+          .limit(1);
+        await ctx.mailer.sendMail({
+          to: input.email,
+          subject: `You're invited to join ${joining?.name ?? "a Household"} on Family`,
+          text: `Open this link to accept: ${ctx.baseUrl}/invite/${token}`,
+        });
+      }
+
       return {
         id: created.id,
         role: created.role,
         token,
         expiresAt: created.expiresAt,
+        emailedTo: input.email,
       };
     }),
 

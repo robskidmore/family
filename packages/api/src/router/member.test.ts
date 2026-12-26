@@ -1,8 +1,11 @@
 import { describe, expect, it } from "vitest";
 
+import { createAuth } from "@family/auth";
+import { eq } from "@family/db";
+import { member } from "@family/db/schema";
 import { createTestDb } from "@family/db/testing";
 
-import { householdWithAdult } from "./test-helpers";
+import { callerFor, householdWithAdult } from "./test-helpers";
 
 describe("member.list", () => {
   it("excludes archived Members by default", async () => {
@@ -139,5 +142,100 @@ describe("member.restore", () => {
     await expect(
       adultCaller.member.restore({ id: kid.id }),
     ).rejects.toMatchObject({ code: "FORBIDDEN" });
+  });
+});
+
+describe("member.resetPassword", () => {
+  it("lets a User who never set a password sign in with the one an Admin gives them", async () => {
+    const db = await createTestDb();
+    const { adminCaller } = await householdWithAdult(db);
+    const auth = createAuth({
+      db,
+      secret: "test-secret-test-secret-test-secret",
+      signupMode: "open",
+      mailer: null,
+    });
+
+    const members = await adminCaller.member.list({});
+    const grace = members.find((m) => m.userId === "adult");
+    if (!grace) throw new Error("Grace's Member row is missing");
+
+    const { temporaryPassword } = await adminCaller.member.resetPassword({
+      id: grace.id,
+    });
+
+    const signedIn = await auth.api.signInEmail({
+      body: { email: "adult@example.com", password: temporaryPassword },
+    });
+    expect(signedIn.user.email).toBe("adult@example.com");
+  });
+
+  it("overwrites a User's existing password", async () => {
+    const db = await createTestDb();
+    const auth = createAuth({
+      db,
+      secret: "test-secret-test-secret-test-secret",
+      signupMode: "open",
+      mailer: null,
+    });
+    const signUp = await auth.api.signUpEmail({
+      body: {
+        name: "Grace",
+        email: "grace@example.com",
+        password: "original-password",
+      },
+    });
+
+    const adminSetup = await callerFor(db, { userId: "admin", name: "Ada" });
+    const household = await adminSetup.household.create({
+      name: "Lovelace",
+      timeZone: "America/Los_Angeles",
+    });
+    const adminCaller = await callerFor(db, {
+      userId: "admin",
+      name: "Ada",
+      activeHouseholdId: household.id,
+    });
+    const grace = await adminCaller.member.create({ displayName: "Grace" });
+    await db
+      .update(member)
+      .set({ userId: signUp.user.id, role: "adult" })
+      .where(eq(member.id, grace.id));
+
+    const { temporaryPassword } = await adminCaller.member.resetPassword({
+      id: grace.id,
+    });
+
+    await expect(
+      auth.api.signInEmail({
+        body: { email: "grace@example.com", password: "original-password" },
+      }),
+    ).rejects.toThrow();
+    const signedIn = await auth.api.signInEmail({
+      body: { email: "grace@example.com", password: temporaryPassword },
+    });
+    expect(signedIn.user.email).toBe("grace@example.com");
+  });
+
+  it("refuses an Adult", async () => {
+    const db = await createTestDb();
+    const { adminCaller, adultCaller } = await householdWithAdult(db);
+    const members = await adminCaller.member.list({});
+    const grace = members.find((m) => m.userId === "adult");
+    if (!grace) throw new Error("Grace's Member row is missing");
+
+    await expect(
+      adultCaller.member.resetPassword({ id: grace.id }),
+    ).rejects.toMatchObject({ code: "FORBIDDEN" });
+  });
+
+  it("fails for a Member with no login", async () => {
+    const db = await createTestDb();
+    const { adminCaller } = await householdWithAdult(db);
+    const kid = await adminCaller.member.create({ displayName: "Charlie" });
+
+    await expect(
+      adminCaller.member.resetPassword({ id: kid.id }),
+    ).rejects.toMatchObject({ code: "BAD_REQUEST" });
   });
 });
