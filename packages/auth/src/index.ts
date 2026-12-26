@@ -4,7 +4,7 @@ import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { APIError, createAuthMiddleware } from "better-auth/api";
 
 import type { Database } from "@family/db/client";
-import { hasAnyUser } from "@family/db";
+import { findValidInvite, hasAnyUser } from "@family/db";
 import * as schema from "@family/db/schema";
 
 /**
@@ -29,7 +29,14 @@ export function createAuth(opts: {
       before: createAuthMiddleware(async (ctx) => {
         if (ctx.path !== "/sign-up/email") return;
         if (opts.signupMode === "open") return;
-        if (await hasAnyUser(opts.db)) {
+        if (!(await hasAnyUser(opts.db))) return;
+
+        const inviteToken = (ctx.body as { inviteToken?: unknown }).inviteToken;
+        const invite =
+          typeof inviteToken === "string"
+            ? await findValidInvite(opts.db, inviteToken)
+            : undefined;
+        if (!invite) {
           throw new APIError("FORBIDDEN", {
             message: "This instance needs an invite to sign up.",
           });

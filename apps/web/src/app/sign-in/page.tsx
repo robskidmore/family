@@ -1,7 +1,7 @@
 "use client";
 
-import { useState } from "react";
-import { useRouter } from "next/navigation";
+import { Suspense, useState } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
 
 import { signIn } from "@family/auth/client";
 import { Button } from "@family/ui/button";
@@ -14,12 +14,25 @@ import {
 } from "@family/ui/field";
 import { Input } from "@family/ui/input";
 
+import { useAcceptInviteOnAuth } from "~/lib/use-accept-invite";
+
 export default function SignInPage() {
+  return (
+    <Suspense>
+      <SignInForm />
+    </Suspense>
+  );
+}
+
+function SignInForm() {
   const router = useRouter();
+  const token = useSearchParams().get("token") ?? undefined;
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string>();
   const [pending, setPending] = useState(false);
+
+  const acceptInviteIfPresent = useAcceptInviteOnAuth();
 
   async function handleSignIn(
     signInCall: () => Promise<{ error: { message?: string } | null }>,
@@ -33,6 +46,13 @@ export default function SignInPage() {
     if (signInError) {
       setPending(false);
       setError(signInError.message ?? fallbackError);
+      return;
+    }
+
+    const accepted = await acceptInviteIfPresent(token);
+    if (!accepted.ok) {
+      setPending(false);
+      setError(accepted.message);
       return;
     }
 

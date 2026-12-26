@@ -1,7 +1,7 @@
 "use client";
 
-import { useState } from "react";
-import { useRouter } from "next/navigation";
+import { Suspense, useState } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
 
 import { signUp } from "@family/auth/client";
 import { Button } from "@family/ui/button";
@@ -14,13 +14,26 @@ import {
 } from "@family/ui/field";
 import { Input } from "@family/ui/input";
 
+import { useAcceptInviteOnAuth } from "~/lib/use-accept-invite";
+
 export default function SignUpPage() {
+  return (
+    <Suspense>
+      <SignUpForm />
+    </Suspense>
+  );
+}
+
+function SignUpForm() {
   const router = useRouter();
+  const token = useSearchParams().get("token") ?? undefined;
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string>();
   const [pending, setPending] = useState(false);
+
+  const acceptInviteIfPresent = useAcceptInviteOnAuth();
 
   async function onSubmit(event: React.FormEvent) {
     event.preventDefault();
@@ -31,6 +44,7 @@ export default function SignUpPage() {
       name,
       email,
       password,
+      ...(token ? { inviteToken: token } : {}),
     });
 
     if (signUpError) {
@@ -39,7 +53,15 @@ export default function SignUpPage() {
       return;
     }
 
-    router.push("/setup");
+    const accepted = await acceptInviteIfPresent(token);
+    if (!accepted.ok) {
+      setPending(false);
+      setError(accepted.message);
+      return;
+    }
+
+    router.push(token ? "/" : "/setup");
+    router.refresh();
   }
 
   return (

@@ -100,6 +100,19 @@ export const householdProcedure = protectedProcedure.use(
   },
 );
 
+/** Requires the signed-in User's Member in the active Household to be an Adult or its Admin. */
+export const householdAdultProcedure = householdProcedure.use(
+  ({ ctx, next }) => {
+    if (ctx.member.role !== "admin" && ctx.member.role !== "adult") {
+      throw new TRPCError({
+        code: "FORBIDDEN",
+        message: "Only an Adult or Admin can do that",
+      });
+    }
+    return next({ ctx });
+  },
+);
+
 /** Requires the signed-in User's Member in the active Household to be its Admin. */
 export const householdAdminProcedure = householdProcedure.use(
   ({ ctx, next }) => {
