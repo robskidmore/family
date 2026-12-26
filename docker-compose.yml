@@ -34,6 +34,8 @@ services:
       - "3000:3000"
     environment:
       <<: *database-url
+      BETTER_AUTH_SECRET: ${BETTER_AUTH_SECRET:-dev-secret-change-me}
+      SIGNUP_MODE: ${SIGNUP_MODE:-invite}
     healthcheck:
       test:
         [

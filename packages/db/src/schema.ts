@@ -1,5 +1,5 @@
 import { sql } from "drizzle-orm";
-import { check, pgTable } from "drizzle-orm/pg-core";
+import { check, pgTable, uniqueIndex } from "drizzle-orm/pg-core";
 
 /**
  * One row per instance. Holds values the instance generates for itself on
@@ -19,5 +19,104 @@ export const instanceSettings = pgTable(
       "instance_settings_vapid_pair",
       sql`(${table.vapidPublicKey} is null) = (${table.vapidPrivateKey} is null)`,
     ),
+  ],
+);
+
+/** Better Auth's own table. Field names must match what Better Auth expects. */
+export const user = pgTable("user", (t) => ({
+  id: t.text().primaryKey(),
+  name: t.text().notNull(),
+  email: t.text().notNull().unique(),
+  emailVerified: t.boolean().notNull().default(false),
+  image: t.text(),
+  createdAt: t.timestamp({ withTimezone: true }).defaultNow().notNull(),
+  updatedAt: t.timestamp({ withTimezone: true }).defaultNow().notNull(),
+}));
+
+/** Better Auth's own table. Field names must match what Better Auth expects. */
+export const session = pgTable("session", (t) => ({
+  id: t.text().primaryKey(),
+  userId: t
+    .text()
+    .notNull()
+    .references(() => user.id, { onDelete: "cascade" }),
+  token: t.text().notNull().unique(),
+  expiresAt: t.timestamp({ withTimezone: true }).notNull(),
+  ipAddress: t.text(),
+  userAgent: t.text(),
+  createdAt: t.timestamp({ withTimezone: true }).defaultNow().notNull(),
+  updatedAt: t.timestamp({ withTimezone: true }).defaultNow().notNull(),
+}));
+
+/** Better Auth's own table. Holds the password hash for email and password sign-in. */
+export const account = pgTable("account", (t) => ({
+  id: t.text().primaryKey(),
+  userId: t
+    .text()
+    .notNull()
+    .references(() => user.id, { onDelete: "cascade" }),
+  accountId: t.text().notNull(),
+  providerId: t.text().notNull(),
+  accessToken: t.text(),
+  refreshToken: t.text(),
+  idToken: t.text(),
+  accessTokenExpiresAt: t.timestamp({ withTimezone: true }),
+  refreshTokenExpiresAt: t.timestamp({ withTimezone: true }),
+  scope: t.text(),
+  password: t.text(),
+  createdAt: t.timestamp({ withTimezone: true }).defaultNow().notNull(),
+  updatedAt: t.timestamp({ withTimezone: true }).defaultNow().notNull(),
+}));
+
+/** Better Auth's own table. Field names must match what Better Auth expects. */
+export const verification = pgTable("verification", (t) => ({
+  id: t.text().primaryKey(),
+  identifier: t.text().notNull(),
+  value: t.text().notNull(),
+  expiresAt: t.timestamp({ withTimezone: true }).notNull(),
+  createdAt: t.timestamp({ withTimezone: true }).defaultNow(),
+  updatedAt: t.timestamp({ withTimezone: true }).defaultNow(),
+}));
+
+/** A group of people who share one calendar, one set of lists and one set of chores. */
+export const household = pgTable("household", (t) => ({
+  id: t
+    .text()
+    .primaryKey()
+    .$defaultFn(() => crypto.randomUUID()),
+  name: t.text().notNull(),
+  timeZone: t.text().notNull(),
+  createdAt: t.timestamp({ withTimezone: true }).defaultNow().notNull(),
+}));
+
+/** A role on a Member row. A Member with no User has no role. */
+export const memberRoles = ["admin", "adult", "helper"] as const;
+
+/**
+ * A person in a Household, with or without a login. Archiving sets
+ * `archivedAt` instead of deleting, so past records keep the Member's name.
+ */
+export const member = pgTable(
+  "member",
+  (t) => ({
+    id: t
+      .text()
+      .primaryKey()
+      .$defaultFn(() => crypto.randomUUID()),
+    householdId: t
+      .text()
+      .notNull()
+      .references(() => household.id, { onDelete: "cascade" }),
+    userId: t.text().references(() => user.id, { onDelete: "cascade" }),
+    displayName: t.text().notNull(),
+    color: t.text(),
+    role: t.text({ enum: memberRoles }),
+    archivedAt: t.timestamp({ withTimezone: true }),
+    createdAt: t.timestamp({ withTimezone: true }).defaultNow().notNull(),
+  }),
+  (table) => [
+    uniqueIndex("member_household_user_unique")
+      .on(table.householdId, table.userId)
+      .where(sql`${table.userId} is not null`),
   ],
 );

@@ -5,8 +5,12 @@ Our money and writer repos use Convex and Clerk. This repo does not, because a S
 ## Considered options
 
 - SQLite: one container and one file to back up, but a harder path to scale the Hosted service.
-- Auth.js: less built in. Better Auth's organization plugin already models membership in a Household.
+- Auth.js: less built in.
 - Authentik or Keycloak: a second server for self-hosters to run and update.
+
+## Better Auth's plain user model, not its organization plugin
+
+We use Better Auth's plain user model: just its own User, Session, Account and Verification tables. We do not use its organization plugin. Our own Member table is the Household's membership record instead, because a Member can exist with no User, which lets an Admin add a young kid with just a name, and Better Auth's organization members cannot. The tRPC API, not Better Auth, enforces who can do what in a Household.
 
 ## Consequences
 

@@ -1,15 +1,35 @@
-import { initTRPC } from "@trpc/server";
+import { initTRPC, TRPCError } from "@trpc/server";
 import superjson from "superjson";
 import { z, ZodError } from "zod/v4";
 
 import type { Database } from "@family/db";
+import { and, eq, isNull } from "@family/db";
+import { member } from "@family/db/schema";
+
+/** The signed-in User, as far as the API needs to know. */
+export interface AuthSession {
+  user: {
+    id: string;
+    name: string;
+    email: string;
+  };
+}
 
 /**
- * Request context for every procedure. The web app builds it per request;
- * tests build it directly around a PGlite database.
+ * Request context for every procedure. The web app builds it per request
+ * from the Better Auth session and the `x-household-id` header; tests build
+ * it directly around a PGlite database and a fake session.
  */
-export function createTRPCContext(opts: { db: Database; headers: Headers }) {
-  return { db: opts.db, headers: opts.headers };
+export function createTRPCContext(opts: {
+  db: Database;
+  session: AuthSession | null;
+  activeHouseholdId: string | null;
+}) {
+  return {
+    db: opts.db,
+    session: opts.session,
+    activeHouseholdId: opts.activeHouseholdId,
+  };
 }
 
 const t = initTRPC.context<typeof createTRPCContext>().create({
@@ -29,3 +49,53 @@ const t = initTRPC.context<typeof createTRPCContext>().create({
 export const createTRPCRouter = t.router;
 export const createCallerFactory = t.createCallerFactory;
 export const publicProcedure = t.procedure;
+
+/** Requires a signed-in User. */
+export const protectedProcedure = t.procedure.use(({ ctx, next }) => {
+  if (!ctx.session) {
+    throw new TRPCError({ code: "UNAUTHORIZED" });
+  }
+  return next({ ctx: { ...ctx, session: ctx.session } });
+});
+
+/**
+ * Requires the active Household to carry an unarchived Member for the
+ * signed-in User, and attaches that Member and Household ID to the context.
+ */
+export const householdProcedure = protectedProcedure.use(
+  async ({ ctx, next }) => {
+    if (!ctx.activeHouseholdId) {
+      throw new TRPCError({
+        code: "BAD_REQUEST",
+        message: "No active Household was sent with this request",
+      });
+    }
+
+    const [householdMember] = await ctx.db
+      .select()
+      .from(member)
+      .where(
+        and(
+          eq(member.householdId, ctx.activeHouseholdId),
+          eq(member.userId, ctx.session.user.id),
+          isNull(member.archivedAt),
+        ),
+      )
+      .limit(1);
+
+    if (!householdMember) {
+      throw new TRPCError({
+        code: "FORBIDDEN",
+        message: "You have no Member in that Household",
+      });
+    }
+
+    return next({
+      ctx: {
+        ...ctx,
+        householdId: ctx.activeHouseholdId,
+        member: householdMember,
+      },
+    });
+  },
+);

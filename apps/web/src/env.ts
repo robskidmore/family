@@ -9,6 +9,9 @@ export const env = createEnv({
   },
   server: {
     DATABASE_URL: z.url(),
+    BETTER_AUTH_SECRET: z.string().min(1),
+    BETTER_AUTH_URL: z.url().optional(),
+    SIGNUP_MODE: z.enum(["invite", "open"]).default("invite"),
   },
   client: {},
   experimental__runtimeEnv: {
