@@ -23,4 +23,6 @@ jobs:
 
       - run: pnpm test
 
+      - run: pnpm -F @family/e2e exec playwright install --with-deps
+
       - run: pnpm test:e2e
