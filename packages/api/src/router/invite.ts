@@ -24,6 +24,7 @@ import {
 const createInput = z.object({
   role: z.enum(memberRoles),
   email: z.string().trim().email().optional(),
+  claimMemberId: z.string().optional(),
 });
 const idInput = z.object({ id: z.string() });
 const tokenInput = z.object({ token: z.string().min(1) });
@@ -44,12 +45,34 @@ export const inviteRouter = createTRPCRouter({
         });
       }
 
+      if (input.claimMemberId) {
+        const [claimable] = await ctx.db
+          .select({ id: member.id })
+          .from(member)
+          .where(
+            and(
+              eq(member.id, input.claimMemberId),
+              eq(member.householdId, ctx.householdId),
+              isNull(member.userId),
+              isNull(member.archivedAt),
+            ),
+          )
+          .limit(1);
+        if (!claimable) {
+          throw new TRPCError({
+            code: "BAD_REQUEST",
+            message: "Only a Member with no User can be Claimed",
+          });
+        }
+      }
+
       const token = generateInviteToken();
       const [created] = await ctx.db
         .insert(invite)
         .values({
           householdId: ctx.householdId,
           role: input.role,
+          claimMemberId: input.claimMemberId,
           tokenHash: hashInviteToken(token),
           createdByUserId: ctx.session.user.id,
           expiresAt: new Date(Date.now() + INVITE_EXPIRY_MS),
@@ -179,12 +202,38 @@ export const inviteRouter = createTRPCRouter({
         });
       }
 
-      await tx.insert(member).values({
-        householdId: claimed.householdId,
-        userId: ctx.session.user.id,
-        displayName: ctx.session.user.name,
-        role: claimed.role,
-      });
+      if (claimed.claimMemberId) {
+        const [claimableMember] = await tx
+          .select({ id: member.id })
+          .from(member)
+          .where(
+            and(
+              eq(member.id, claimed.claimMemberId),
+              eq(member.householdId, claimed.householdId),
+              isNull(member.userId),
+              isNull(member.archivedAt),
+            ),
+          )
+          .limit(1);
+        if (!claimableMember) {
+          throw new TRPCError({
+            code: "BAD_REQUEST",
+            message: "This Member has already been claimed or archived",
+          });
+        }
+
+        await tx
+          .update(member)
+          .set({ userId: ctx.session.user.id, role: claimed.role })
+          .where(eq(member.id, claimableMember.id));
+      } else {
+        await tx.insert(member).values({
+          householdId: claimed.householdId,
+          userId: ctx.session.user.id,
+          displayName: ctx.session.user.name,
+          role: claimed.role,
+        });
+      }
 
       const [joined] = await tx
         .select()

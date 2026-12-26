@@ -57,6 +57,45 @@ describe("invite.create", () => {
       adminCaller.invite.create({ role: "adult", email: "zoe@example.com" }),
     ).rejects.toMatchObject({ code: "BAD_REQUEST" });
   });
+
+  it("lets an Admin create a Claim invite for a Member with no User", async () => {
+    const db = await createTestDb();
+    const { adminCaller } = await householdWithAdult(db);
+    const kid = await adminCaller.member.create({ displayName: "Charlie" });
+
+    const created = await adminCaller.invite.create({
+      role: "helper",
+      claimMemberId: kid.id,
+    });
+
+    expect(created.role).toBe("helper");
+  });
+
+  it("refuses a Claim invite for a Member that already has a User", async () => {
+    const db = await createTestDb();
+    const { adminCaller } = await householdWithAdult(db);
+    const members = await adminCaller.member.list({});
+    const adultMember = members.find((m) => m.userId === "adult");
+    if (!adultMember) throw new Error("adult Member missing in test setup");
+
+    await expect(
+      adminCaller.invite.create({
+        role: "helper",
+        claimMemberId: adultMember.id,
+      }),
+    ).rejects.toMatchObject({ code: "BAD_REQUEST" });
+  });
+
+  it("refuses a Claim invite for an archived Member", async () => {
+    const db = await createTestDb();
+    const { adminCaller } = await householdWithAdult(db);
+    const kid = await adminCaller.member.create({ displayName: "Charlie" });
+    await adminCaller.member.archive({ id: kid.id });
+
+    await expect(
+      adminCaller.invite.create({ role: "helper", claimMemberId: kid.id }),
+    ).rejects.toMatchObject({ code: "BAD_REQUEST" });
+  });
 });
 
 describe("invite.listPending", () => {
@@ -198,6 +237,75 @@ describe("invite.accept", () => {
     });
     await expect(
       admin.invite.accept({ token: created.token }),
+    ).rejects.toMatchObject({ code: "BAD_REQUEST" });
+  });
+
+  it("links a Claim invite's User to the claimed Member, keeping its name and color", async () => {
+    const db = await createTestDb();
+    const { adminCaller, household } = await householdWithAdult(db);
+    const kid = await adminCaller.member.create({
+      displayName: "Charlie",
+      color: "#ff0000",
+    });
+    const created = await adminCaller.invite.create({
+      role: "helper",
+      claimMemberId: kid.id,
+    });
+
+    const teen = await callerFor(db, { userId: "teen", name: "Charlie H." });
+    await teen.invite.accept({ token: created.token });
+
+    const asMember = await callerFor(db, {
+      userId: "teen",
+      name: "Charlie H.",
+      activeHouseholdId: household.id,
+    });
+    const members = await asMember.member.list({});
+    expect(members).toHaveLength(3);
+    const claimedMember = members.find((m) => m.id === kid.id);
+    expect(claimedMember).toMatchObject({
+      displayName: "Charlie",
+      color: "#ff0000",
+      role: "helper",
+      userId: "teen",
+    });
+  });
+
+  it("fails when the Member was claimed by someone else since the invite was made", async () => {
+    const db = await createTestDb();
+    const { adminCaller } = await householdWithAdult(db);
+    const kid = await adminCaller.member.create({ displayName: "Charlie" });
+    const firstInvite = await adminCaller.invite.create({
+      role: "helper",
+      claimMemberId: kid.id,
+    });
+    const secondInvite = await adminCaller.invite.create({
+      role: "helper",
+      claimMemberId: kid.id,
+    });
+
+    const firstTeen = await callerFor(db, { userId: "teen1", name: "Charlie" });
+    await firstTeen.invite.accept({ token: firstInvite.token });
+
+    const secondTeen = await callerFor(db, { userId: "teen2", name: "Zed" });
+    await expect(
+      secondTeen.invite.accept({ token: secondInvite.token }),
+    ).rejects.toMatchObject({ code: "BAD_REQUEST" });
+  });
+
+  it("fails when the Member was archived since the invite was made", async () => {
+    const db = await createTestDb();
+    const { adminCaller } = await householdWithAdult(db);
+    const kid = await adminCaller.member.create({ displayName: "Charlie" });
+    const created = await adminCaller.invite.create({
+      role: "helper",
+      claimMemberId: kid.id,
+    });
+    await adminCaller.member.archive({ id: kid.id });
+
+    const teen = await callerFor(db, { userId: "teen", name: "Charlie" });
+    await expect(
+      teen.invite.accept({ token: created.token }),
     ).rejects.toMatchObject({ code: "BAD_REQUEST" });
   });
 });
