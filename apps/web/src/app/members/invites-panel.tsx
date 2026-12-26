@@ -18,10 +18,14 @@ import { useTRPC } from "~/trpc/react";
 
 const inviteRoles = ["adult", "admin", "helper"] as const;
 
-export function InvitesPanel(props: { smtpEnabled: boolean }) {
+export function InvitesPanel(props: {
+  smtpEnabled: boolean;
+  claimCandidates: { id: string; displayName: string }[];
+}) {
   const trpc = useTRPC();
   const [role, setRole] = useState<(typeof inviteRoles)[number]>("adult");
   const [email, setEmail] = useState("");
+  const [claimMemberId, setClaimMemberId] = useState("");
   const [inviteLink, setInviteLink] = useState<string>();
   const [emailedTo, setEmailedTo] = useState<string>();
 
@@ -33,6 +37,7 @@ export function InvitesPanel(props: { smtpEnabled: boolean }) {
         setInviteLink(`${window.location.origin}/invite/${created.token}`);
         setEmailedTo(created.emailedTo);
         setEmail("");
+        setClaimMemberId("");
         void pendingInvites.refetch();
       },
     }),
@@ -53,6 +58,7 @@ export function InvitesPanel(props: { smtpEnabled: boolean }) {
           createInvite.mutate({
             role,
             ...(props.smtpEnabled && email ? { email } : {}),
+            ...(claimMemberId ? { claimMemberId } : {}),
           });
         }}
       >
@@ -74,6 +80,26 @@ export function InvitesPanel(props: { smtpEnabled: boolean }) {
               ))}
             </select>
           </Field>
+          {props.claimCandidates.length > 0 && (
+            <Field orientation="responsive">
+              <FieldLabel htmlFor="invite-claim-member">
+                Member to Claim
+              </FieldLabel>
+              <select
+                id="invite-claim-member"
+                className="border-input h-9 w-full rounded-md border bg-transparent px-3 text-sm"
+                value={claimMemberId}
+                onChange={(event) => setClaimMemberId(event.target.value)}
+              >
+                <option value="">None — invite a new person</option>
+                {props.claimCandidates.map((candidate) => (
+                  <option key={candidate.id} value={candidate.id}>
+                    {candidate.displayName}
+                  </option>
+                ))}
+              </select>
+            </Field>
+          )}
           {props.smtpEnabled && (
             <Field orientation="responsive">
               <FieldLabel htmlFor="invite-email">Email (optional)</FieldLabel>

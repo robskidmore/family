@@ -146,7 +146,8 @@ export const member = pgTable(
 /**
  * A link that grants a role in a Household to whoever redeems its token.
  * The token itself is never stored, only its hash, so a database leak can't
- * be replayed as a working invite.
+ * be replayed as a working invite. When `claimMemberId` is set, accepting
+ * links the User to that existing Member instead of creating a new one.
  */
 export const invite = pgTable("invite", (t) => ({
   id: t
@@ -158,6 +159,7 @@ export const invite = pgTable("invite", (t) => ({
     .notNull()
     .references(() => household.id, { onDelete: "cascade" }),
   role: t.text({ enum: memberRoles }).notNull(),
+  claimMemberId: t.text().references(() => member.id, { onDelete: "set null" }),
   tokenHash: t.text().notNull().unique(),
   createdByUserId: t
     .text()

@@ -56,7 +56,17 @@ export default async function MembersPage() {
       </ul>
 
       {isAdmin && <AddMemberForm />}
-      {isAdmin && <InvitesPanel smtpEnabled={smtpEnabled} />}
+      {isAdmin && (
+        <InvitesPanel
+          smtpEnabled={smtpEnabled}
+          claimCandidates={members
+            .filter((member) => !member.userId)
+            .map((member) => ({
+              id: member.id,
+              displayName: member.displayName,
+            }))}
+        />
+      )}
       {isAdmin && <HouseholdSettingsForm household={household} />}
     </main>
   );
