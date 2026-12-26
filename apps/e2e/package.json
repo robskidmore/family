@@ -1,0 +1,24 @@
+{
+  "name": "@family/e2e",
+  "private": true,
+  "type": "module",
+  "license": "AGPL-3.0-only",
+  "scripts": {
+    "clean": "git clean -xdf .cache .turbo node_modules playwright-report test-results",
+    "e2e": "playwright test",
+    "format": "prettier --check . --ignore-path ../../.gitignore",
+    "lint": "eslint --flag unstable_native_nodejs_ts_config",
+    "typecheck": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "@family/eslint-config": "workspace:*",
+    "@family/prettier-config": "workspace:*",
+    "@family/tsconfig": "workspace:*",
+    "@playwright/test": "^1.66.1",
+    "@types/node": "catalog:",
+    "eslint": "catalog:",
+    "prettier": "catalog:",
+    "typescript": "catalog:"
+  },
+  "prettier": "@family/prettier-config"
+}
