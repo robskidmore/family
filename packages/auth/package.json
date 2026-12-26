@@ -3,7 +3,8 @@
   "private": true,
   "type": "module",
   "exports": {
-    ".": "./src/index.ts"
+    ".": "./src/index.ts",
+    "./client": "./src/client.ts"
   },
   "license": "AGPL-3.0-only",
   "scripts": {
@@ -12,13 +13,23 @@
     "lint": "eslint --flag unstable_native_nodejs_ts_config",
     "typecheck": "tsc --noEmit"
   },
+  "dependencies": {
+    "@family/db": "workspace:*",
+    "better-auth": "^1.7.32"
+  },
   "devDependencies": {
     "@family/eslint-config": "workspace:*",
     "@family/prettier-config": "workspace:*",
     "@family/tsconfig": "workspace:*",
+    "@types/node": "catalog:",
+    "@types/react": "catalog:react19",
     "eslint": "catalog:",
     "prettier": "catalog:",
+    "react": "catalog:react19",
     "typescript": "catalog:"
+  },
+  "peerDependencies": {
+    "react": "catalog:react19"
   },
   "prettier": "@family/prettier-config"
 }
