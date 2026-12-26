@@ -6,6 +6,7 @@ import { household, member } from "@family/db/schema";
 
 import {
   createTRPCRouter,
+  householdAdminProcedure,
   householdProcedure,
   protectedProcedure,
 } from "../trpc";
@@ -53,6 +54,19 @@ export const householdRouter = createTRPCRouter({
     if (!found) throw new TRPCError({ code: "NOT_FOUND" });
     return found;
   }),
+
+  /** Renames the active Household or changes its time zone. Admin only. */
+  update: householdAdminProcedure
+    .input(createInput)
+    .mutation(async ({ ctx, input }) => {
+      const [updated] = await ctx.db
+        .update(household)
+        .set({ name: input.name, timeZone: input.timeZone })
+        .where(eq(household.id, ctx.householdId))
+        .returning();
+      if (!updated) throw new Error("Household update returned no row");
+      return updated;
+    }),
 
   /** Every Household the signed-in User has an unarchived Member in. */
   listMine: protectedProcedure.query(({ ctx }) =>

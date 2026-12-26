@@ -1,3 +1,4 @@
+import { passkey } from "@better-auth/passkey";
 import { betterAuth } from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { APIError, createAuthMiddleware } from "better-auth/api";
@@ -23,6 +24,7 @@ export function createAuth(opts: {
     baseURL: opts.baseURL,
     database: drizzleAdapter(opts.db, { provider: "pg", schema }),
     emailAndPassword: { enabled: true },
+    plugins: [passkey({ rpName: "Family" })],
     hooks: {
       before: createAuthMiddleware(async (ctx) => {
         if (ctx.path !== "/sign-up/email") return;

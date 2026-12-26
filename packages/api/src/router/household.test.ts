@@ -1,42 +1,8 @@
 import { describe, expect, it } from "vitest";
 
-import type { Database } from "@family/db/client";
-import { user } from "@family/db/schema";
 import { createTestDb } from "@family/db/testing";
 
-import { appRouter } from "../root";
-import { createCallerFactory, createTRPCContext } from "../trpc";
-
-const createCaller = createCallerFactory(appRouter);
-
-/** Fakes a signed-in User: a session, backed by a real User row for the FK. */
-async function callerFor(
-  db: Database,
-  opts: { userId: string; name: string; activeHouseholdId?: string },
-) {
-  await db
-    .insert(user)
-    .values({
-      id: opts.userId,
-      name: opts.name,
-      email: `${opts.userId}@example.com`,
-    })
-    .onConflictDoNothing();
-
-  return createCaller(
-    createTRPCContext({
-      db,
-      session: {
-        user: {
-          id: opts.userId,
-          name: opts.name,
-          email: `${opts.userId}@example.com`,
-        },
-      },
-      activeHouseholdId: opts.activeHouseholdId ?? null,
-    }),
-  );
-}
+import { callerFor, householdWithAdult } from "./test-helpers";
 
 describe("household.create", () => {
   it("makes the signed-in User its Admin", async () => {
@@ -97,6 +63,36 @@ describe("household.get", () => {
     await expect(caller.household.get()).rejects.toMatchObject({
       code: "BAD_REQUEST",
     });
+  });
+});
+
+describe("household.update", () => {
+  it("lets an Admin rename the Household and change its time zone", async () => {
+    const db = await createTestDb();
+    const { adminCaller, household } = await householdWithAdult(db);
+
+    const updated = await adminCaller.household.update({
+      name: "Hopper",
+      timeZone: "America/New_York",
+    });
+
+    expect(updated).toMatchObject({
+      id: household.id,
+      name: "Hopper",
+      timeZone: "America/New_York",
+    });
+  });
+
+  it("refuses an Adult", async () => {
+    const db = await createTestDb();
+    const { adultCaller } = await householdWithAdult(db);
+
+    await expect(
+      adultCaller.household.update({
+        name: "Hopper",
+        timeZone: "America/New_York",
+      }),
+    ).rejects.toMatchObject({ code: "FORBIDDEN" });
   });
 });
 

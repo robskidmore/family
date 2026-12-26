@@ -5,7 +5,13 @@ import { useRouter } from "next/navigation";
 
 import { signIn } from "@family/auth/client";
 import { Button } from "@family/ui/button";
-import { Field, FieldError, FieldGroup, FieldLabel } from "@family/ui/field";
+import {
+  Field,
+  FieldError,
+  FieldGroup,
+  FieldLabel,
+  FieldSeparator,
+} from "@family/ui/field";
 import { Input } from "@family/ui/input";
 
 export default function SignInPage() {
@@ -15,21 +21,35 @@ export default function SignInPage() {
   const [error, setError] = useState<string>();
   const [pending, setPending] = useState(false);
 
-  async function onSubmit(event: React.FormEvent) {
-    event.preventDefault();
+  async function handleSignIn(
+    signInCall: () => Promise<{ error: { message?: string } | null }>,
+    fallbackError: string,
+  ) {
     setPending(true);
     setError(undefined);
 
-    const { error: signInError } = await signIn.email({ email, password });
+    const { error: signInError } = await signInCall();
 
     if (signInError) {
       setPending(false);
-      setError(signInError.message ?? "Sign-in failed");
+      setError(signInError.message ?? fallbackError);
       return;
     }
 
     router.push("/");
     router.refresh();
+  }
+
+  async function onSubmit(event: React.FormEvent) {
+    event.preventDefault();
+    await handleSignIn(
+      () => signIn.email({ email, password }),
+      "Sign-in failed",
+    );
+  }
+
+  async function onPasskeySignIn() {
+    await handleSignIn(() => signIn.passkey(), "Passkey sign-in failed");
   }
 
   return (
@@ -60,6 +80,15 @@ export default function SignInPage() {
           {error && <FieldError>{error}</FieldError>}
           <Button type="submit" disabled={pending}>
             {pending ? "Signing in…" : "Sign in"}
+          </Button>
+          <FieldSeparator>or</FieldSeparator>
+          <Button
+            type="button"
+            variant="outline"
+            disabled={pending}
+            onClick={onPasskeySignIn}
+          >
+            Sign in with a passkey
           </Button>
         </FieldGroup>
       </form>
