@@ -45,3 +45,6 @@ dist/
 # playwright
 test-results/
 playwright-report/
+
+# qa-family evidence and instance state
+.qa/
