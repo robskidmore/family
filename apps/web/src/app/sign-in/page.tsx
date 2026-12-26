@@ -5,7 +5,13 @@ import { useRouter } from "next/navigation";
 
 import { signIn } from "@family/auth/client";
 import { Button } from "@family/ui/button";
-import { Field, FieldError, FieldGroup, FieldLabel } from "@family/ui/field";
+import {
+  Field,
+  FieldError,
+  FieldGroup,
+  FieldLabel,
+  FieldSeparator,
+} from "@family/ui/field";
 import { Input } from "@family/ui/input";
 
 export default function SignInPage() {
@@ -25,6 +31,22 @@ export default function SignInPage() {
     if (signInError) {
       setPending(false);
       setError(signInError.message ?? "Sign-in failed");
+      return;
+    }
+
+    router.push("/");
+    router.refresh();
+  }
+
+  async function onPasskeySignIn() {
+    setPending(true);
+    setError(undefined);
+
+    const { error: passkeyError } = await signIn.passkey();
+
+    if (passkeyError) {
+      setPending(false);
+      setError(passkeyError.message ?? "Passkey sign-in failed");
       return;
     }
 
@@ -60,6 +82,15 @@ export default function SignInPage() {
           {error && <FieldError>{error}</FieldError>}
           <Button type="submit" disabled={pending}>
             {pending ? "Signing in…" : "Sign in"}
+          </Button>
+          <FieldSeparator>or</FieldSeparator>
+          <Button
+            type="button"
+            variant="outline"
+            disabled={pending}
+            onClick={onPasskeySignIn}
+          >
+            Sign in with a passkey
           </Button>
         </FieldGroup>
       </form>

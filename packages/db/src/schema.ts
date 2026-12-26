@@ -1,5 +1,5 @@
 import { sql } from "drizzle-orm";
-import { check, pgTable, uniqueIndex } from "drizzle-orm/pg-core";
+import { check, index, pgTable, uniqueIndex } from "drizzle-orm/pg-core";
 
 /**
  * One row per instance. Holds values the instance generates for itself on
@@ -67,6 +67,28 @@ export const account = pgTable("account", (t) => ({
   createdAt: t.timestamp({ withTimezone: true }).defaultNow().notNull(),
   updatedAt: t.timestamp({ withTimezone: true }).defaultNow().notNull(),
 }));
+
+/** Better Auth's own table. Holds a User's registered passkeys. */
+export const passkey = pgTable(
+  "passkey",
+  (t) => ({
+    id: t.text().primaryKey(),
+    name: t.text(),
+    publicKey: t.text().notNull(),
+    userId: t
+      .text()
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    credentialID: t.text().notNull(),
+    counter: t.integer().notNull(),
+    deviceType: t.text().notNull(),
+    backedUp: t.boolean().notNull(),
+    transports: t.text(),
+    createdAt: t.timestamp({ withTimezone: true }).defaultNow(),
+    aaguid: t.text(),
+  }),
+  (table) => [index("passkey_credential_id_idx").on(table.credentialID)],
+);
 
 /** Better Auth's own table. Field names must match what Better Auth expects. */
 export const verification = pgTable("verification", (t) => ({

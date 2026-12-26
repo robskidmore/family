@@ -34,6 +34,7 @@ export default async function HomePage() {
       <p className="text-muted-foreground">
         Shared calendar, lists and chores for your Household.
       </p>
+      <a href="/account">Account</a>
       <SignOutButton />
     </main>
   );
