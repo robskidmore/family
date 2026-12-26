@@ -48,3 +48,10 @@ playwright-report/
 
 # qa-family evidence and instance state
 .qa/
+
+# ux-climb
+.ux-climb/auth.json
+.ux-climb/**/*.png
+.ux-climb/**/*.jpg
+.ux-climb/**/*.webp
+.ux-climb/**/judges/

@@ -1,0 +1,10 @@
+{
+  "web": {
+    "devCommand": ".claude/skills/qa-family/qa-up.sh . --reset",
+    "baseUrl": "http://localhost:{port}",
+    "storageState": ".ux-climb/auth.json",
+    "signIn": "node apps/e2e/scripts/ux-climb-sign-in.mjs {baseUrl} .ux-climb/auth.json"
+  },
+  "detect": ["apps/web/src/app", "packages/ui/src"],
+  "assetsBranch": "ux-climb-assets"
+}
