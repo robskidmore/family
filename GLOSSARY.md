@@ -118,6 +118,22 @@ _Avoid_: task, to-do, action item, follow-up
 Written steps a Household agreed in advance for a situation, with a Member named against each step. A named step is not a Commitment: it has no due date and nothing happens today.
 _Avoid_: procedure, playbook, checklist
 
+**Goal**:
+An outcome a Member is working toward, with a target and an end, such as graduating. Unlike a Habit, it finishes.
+_Avoid_: objective, milestone, target (as the thing itself)
+
+**Habit**:
+Something a Member does on a cadence with no end, such as exercising. It records a tick per day, and may carry a target such as 20 push-ups or 30 minutes. A streak is computed from the ticks, never stored.
+_Avoid_: routine, streak (as the thing itself), recurring goal
+
+**Reading List**:
+A Member's record of the Books they are reading and have read. A Household picks one unit for it, books, pages or minutes, and points accrue in that unit.
+_Avoid_: library, bookshelf, log
+
+**Book**:
+One title on a Reading List, recorded whichever unit the Household counts in.
+_Avoid_: title, read, entry
+
 **Notification**:
 A message the worker sends to a Member's device or inbox, such as a Chore reminder or an upcoming event. It goes out by Web Push, or by email when SMTP is set.
 _Avoid_: alert, ping
