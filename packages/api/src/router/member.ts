@@ -35,6 +35,35 @@ function hasOtherUnarchivedAdmin(
     .then((rows) => rows.length > 0);
 }
 
+/** Rejects unless some other unarchived Member of the Household is an Admin. */
+async function assertOtherAdminRemains(
+  db: Database,
+  householdId: string,
+  excludeMemberId: string,
+) {
+  if (!(await hasOtherUnarchivedAdmin(db, householdId, excludeMemberId))) {
+    throw new TRPCError({
+      code: "BAD_REQUEST",
+      message: NO_OTHER_ADMIN_MESSAGE,
+    });
+  }
+}
+
+/** The Household's Member with this ID, or NOT_FOUND. */
+async function requireHouseholdMember(
+  db: Database,
+  householdId: string,
+  id: string,
+) {
+  const [target] = await db
+    .select()
+    .from(member)
+    .where(and(eq(member.id, id), eq(member.householdId, householdId)))
+    .limit(1);
+  if (!target) throw new TRPCError({ code: "NOT_FOUND" });
+  return target;
+}
+
 const listInput = z.object({
   archived: z.boolean().optional().default(false),
 });
@@ -113,23 +142,14 @@ export const memberRouter = createTRPCRouter({
   archive: householdAdminProcedure
     .input(idInput)
     .mutation(async ({ ctx, input }) => {
-      const [target] = await ctx.db
-        .select()
-        .from(member)
-        .where(
-          and(eq(member.id, input.id), eq(member.householdId, ctx.householdId)),
-        )
-        .limit(1);
-      if (!target) throw new TRPCError({ code: "NOT_FOUND" });
+      const target = await requireHouseholdMember(
+        ctx.db,
+        ctx.householdId,
+        input.id,
+      );
 
-      if (
-        target.role === "admin" &&
-        !(await hasOtherUnarchivedAdmin(ctx.db, ctx.householdId, target.id))
-      ) {
-        throw new TRPCError({
-          code: "BAD_REQUEST",
-          message: NO_OTHER_ADMIN_MESSAGE,
-        });
+      if (target.role === "admin") {
+        await assertOtherAdminRemains(ctx.db, ctx.householdId, target.id);
       }
 
       const [archived] = await ctx.db
@@ -160,14 +180,11 @@ export const memberRouter = createTRPCRouter({
   setRole: householdAdminProcedure
     .input(setRoleInput)
     .mutation(async ({ ctx, input }) => {
-      const [target] = await ctx.db
-        .select()
-        .from(member)
-        .where(
-          and(eq(member.id, input.id), eq(member.householdId, ctx.householdId)),
-        )
-        .limit(1);
-      if (!target) throw new TRPCError({ code: "NOT_FOUND" });
+      const target = await requireHouseholdMember(
+        ctx.db,
+        ctx.householdId,
+        input.id,
+      );
       if (!target.userId) {
         throw new TRPCError({
           code: "BAD_REQUEST",
@@ -175,15 +192,8 @@ export const memberRouter = createTRPCRouter({
         });
       }
 
-      if (
-        target.role === "admin" &&
-        input.role !== "admin" &&
-        !(await hasOtherUnarchivedAdmin(ctx.db, ctx.householdId, target.id))
-      ) {
-        throw new TRPCError({
-          code: "BAD_REQUEST",
-          message: NO_OTHER_ADMIN_MESSAGE,
-        });
+      if (target.role === "admin" && input.role !== "admin") {
+        await assertOtherAdminRemains(ctx.db, ctx.householdId, target.id);
       }
 
       const [updated] = await ctx.db
@@ -205,14 +215,8 @@ export const memberRouter = createTRPCRouter({
       });
     }
 
-    if (
-      ctx.member.role === "admin" &&
-      !(await hasOtherUnarchivedAdmin(ctx.db, ctx.householdId, ctx.member.id))
-    ) {
-      throw new TRPCError({
-        code: "BAD_REQUEST",
-        message: NO_OTHER_ADMIN_MESSAGE,
-      });
+    if (ctx.member.role === "admin") {
+      await assertOtherAdminRemains(ctx.db, ctx.householdId, ctx.member.id);
     }
 
     const [left] = await ctx.db
