@@ -142,3 +142,29 @@ export const member = pgTable(
       .where(sql`${table.userId} is not null`),
   ],
 );
+
+/**
+ * A link that grants a role in a Household to whoever redeems its token.
+ * The token itself is never stored, only its hash, so a database leak can't
+ * be replayed as a working invite.
+ */
+export const invite = pgTable("invite", (t) => ({
+  id: t
+    .text()
+    .primaryKey()
+    .$defaultFn(() => crypto.randomUUID()),
+  householdId: t
+    .text()
+    .notNull()
+    .references(() => household.id, { onDelete: "cascade" }),
+  role: t.text({ enum: memberRoles }).notNull(),
+  tokenHash: t.text().notNull().unique(),
+  createdByUserId: t
+    .text()
+    .notNull()
+    .references(() => user.id, { onDelete: "cascade" }),
+  expiresAt: t.timestamp({ withTimezone: true }).notNull(),
+  usedAt: t.timestamp({ withTimezone: true }),
+  revokedAt: t.timestamp({ withTimezone: true }),
+  createdAt: t.timestamp({ withTimezone: true }).defaultNow().notNull(),
+}));

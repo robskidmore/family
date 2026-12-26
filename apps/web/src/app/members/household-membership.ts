@@ -13,10 +13,14 @@ export async function requireHouseholdMembership() {
   if (!session) redirect("/sign-in");
 
   const caller = await createCaller();
-  const [household] = await caller.household.listMine();
-  if (!household) redirect("/setup");
+  const households = await caller.household.listMine();
+  const [firstHousehold] = households;
+  if (!firstHousehold) redirect("/setup");
 
   const members = await caller.member.list({});
+  const household =
+    households.find((candidate) => candidate.id === members[0]?.householdId) ??
+    firstHousehold;
   const me = members.find((member) => member.userId === session.user.id);
   const isAdmin = me?.role === "admin";
 

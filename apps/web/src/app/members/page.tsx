@@ -1,6 +1,7 @@
 import { AddMemberForm } from "./add-member-form";
 import { requireHouseholdMembership } from "./household-membership";
 import { HouseholdSettingsForm } from "./household-settings-form";
+import { InvitesPanel } from "./invites-panel";
 import { MemberActions } from "./member-actions";
 
 export default async function MembersPage() {
@@ -38,6 +39,7 @@ export default async function MembersPage() {
       </ul>
 
       {isAdmin && <AddMemberForm />}
+      {isAdmin && <InvitesPanel />}
       {isAdmin && <HouseholdSettingsForm household={household} />}
     </main>
   );
