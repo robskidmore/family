@@ -37,8 +37,8 @@ let anyone sign up, e.g. to host a few families on one instance.
 
 `docker compose pull` re-pulls the `latest` tag, which always points at the
 newest release. Pulling and recreating the containers is the whole upgrade:
-the `web` and `worker` services apply any new database migrations on
-startup, before serving traffic.
+the `web` service applies any new database migrations on startup, before
+serving traffic.
 
 ```sh
 docker compose pull
@@ -76,8 +76,8 @@ docker compose exec -T postgres pg_dump -U family family > backup.sql
 ```
 
 To restore, start a `postgres` service with an empty volume (don't start
-`web` or `worker` yet, so nothing applies migrations first), then load the
-dump:
+`web` yet, so nothing applies migrations before the dump is loaded), then
+load the dump:
 
 ```sh
 docker compose up -d postgres
