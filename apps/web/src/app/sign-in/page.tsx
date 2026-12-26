@@ -21,16 +21,18 @@ export default function SignInPage() {
   const [error, setError] = useState<string>();
   const [pending, setPending] = useState(false);
 
-  async function onSubmit(event: React.FormEvent) {
-    event.preventDefault();
+  async function handleSignIn(
+    signInCall: () => Promise<{ error: { message?: string } | null }>,
+    fallbackError: string,
+  ) {
     setPending(true);
     setError(undefined);
 
-    const { error: signInError } = await signIn.email({ email, password });
+    const { error: signInError } = await signInCall();
 
     if (signInError) {
       setPending(false);
-      setError(signInError.message ?? "Sign-in failed");
+      setError(signInError.message ?? fallbackError);
       return;
     }
 
@@ -38,20 +40,16 @@ export default function SignInPage() {
     router.refresh();
   }
 
+  async function onSubmit(event: React.FormEvent) {
+    event.preventDefault();
+    await handleSignIn(
+      () => signIn.email({ email, password }),
+      "Sign-in failed",
+    );
+  }
+
   async function onPasskeySignIn() {
-    setPending(true);
-    setError(undefined);
-
-    const { error: passkeyError } = await signIn.passkey();
-
-    if (passkeyError) {
-      setPending(false);
-      setError(passkeyError.message ?? "Passkey sign-in failed");
-      return;
-    }
-
-    router.push("/");
-    router.refresh();
+    await handleSignIn(() => signIn.passkey(), "Passkey sign-in failed");
   }
 
   return (

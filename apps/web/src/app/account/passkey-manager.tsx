@@ -31,7 +31,12 @@ export function PasskeyManager() {
   }
 
   async function onRemove(id: string) {
-    await passkey.deletePasskey({ id });
+    setError(undefined);
+
+    const { error: removeError } = await passkey.deletePasskey({ id });
+    if (removeError) {
+      setError(removeError.message ?? "Couldn't remove passkey");
+    }
   }
 
   return (
