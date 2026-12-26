@@ -29,6 +29,16 @@ const createInput = z.object({
 const idInput = z.object({ id: z.string() });
 const tokenInput = z.object({ token: z.string().min(1) });
 
+/** Matches a Member in `householdId` that has no User and is not archived. */
+function claimableMemberWhere(householdId: string, memberId: string) {
+  return and(
+    eq(member.id, memberId),
+    eq(member.householdId, householdId),
+    isNull(member.userId),
+    isNull(member.archivedAt),
+  );
+}
+
 export const inviteRouter = createTRPCRouter({
   /**
    * Creates an invite for the active Household and returns its one-time
@@ -49,14 +59,7 @@ export const inviteRouter = createTRPCRouter({
         const [claimable] = await ctx.db
           .select({ id: member.id })
           .from(member)
-          .where(
-            and(
-              eq(member.id, input.claimMemberId),
-              eq(member.householdId, ctx.householdId),
-              isNull(member.userId),
-              isNull(member.archivedAt),
-            ),
-          )
+          .where(claimableMemberWhere(ctx.householdId, input.claimMemberId))
           .limit(1);
         if (!claimable) {
           throw new TRPCError({
@@ -203,29 +206,19 @@ export const inviteRouter = createTRPCRouter({
       }
 
       if (claimed.claimMemberId) {
-        const [claimableMember] = await tx
-          .select({ id: member.id })
-          .from(member)
+        const [claimedMember] = await tx
+          .update(member)
+          .set({ userId: ctx.session.user.id, role: claimed.role })
           .where(
-            and(
-              eq(member.id, claimed.claimMemberId),
-              eq(member.householdId, claimed.householdId),
-              isNull(member.userId),
-              isNull(member.archivedAt),
-            ),
+            claimableMemberWhere(claimed.householdId, claimed.claimMemberId),
           )
-          .limit(1);
-        if (!claimableMember) {
+          .returning({ id: member.id });
+        if (!claimedMember) {
           throw new TRPCError({
             code: "BAD_REQUEST",
             message: "This Member has already been claimed or archived",
           });
         }
-
-        await tx
-          .update(member)
-          .set({ userId: ctx.session.user.id, role: claimed.role })
-          .where(eq(member.id, claimableMember.id));
       } else {
         await tx.insert(member).values({
           householdId: claimed.householdId,
