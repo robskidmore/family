@@ -99,3 +99,16 @@ export const householdProcedure = protectedProcedure.use(
     });
   },
 );
+
+/** Requires the signed-in User's Member in the active Household to be its Admin. */
+export const householdAdminProcedure = householdProcedure.use(
+  ({ ctx, next }) => {
+    if (ctx.member.role !== "admin") {
+      throw new TRPCError({
+        code: "FORBIDDEN",
+        message: "Only an Admin can do that",
+      });
+    }
+    return next({ ctx });
+  },
+);
