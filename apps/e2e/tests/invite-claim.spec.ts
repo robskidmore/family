@@ -1,28 +1,30 @@
 import { expect, test } from "@playwright/test";
 
-// household.spec.ts signs the Admin up and creates "Lovelace Household".
-// `workers: 1` in playwright.config.ts guarantees that file runs before
-// this one, and alphabetic file order runs this one before invite.spec.ts.
-const admin = { email: "ada@example.com" };
+import { ADMIN_STATE } from "./admin-state";
+
+// household.spec.ts signs the Admin up, creates "Lovelace Household" and saves
+// that session. `workers: 1` in playwright.config.ts guarantees that file runs
+// first, and alphabetic file order runs this one before invite.spec.ts.
 const password = "correct horse battery staple";
+
+test.use({ storageState: ADMIN_STATE });
 
 test.describe.serial("Claim invites", () => {
   test("Admin adds a Member, sends a Claim invite, and the invitee signs up and appears as that Member", async ({
     page,
+    browser,
   }) => {
-    await page.goto("/sign-in");
-    await page.getByLabel("Email").fill(admin.email);
-    await page.getByLabel("Password").fill(password);
-    await page.getByRole("button", { name: "Sign in" }).click();
-    await expect(page).toHaveURL("/");
-
+    await page.goto("/");
     await page.getByRole("link", { name: "Members" }).click();
-    await page.getByLabel("Name").fill("Alex");
+    await page.getByLabel("Name", { exact: true }).fill("Alex");
     await page.getByRole("button", { name: "Add Member" }).click();
-    await expect(page.getByText("Alex", { exact: true })).toBeVisible();
+    // "Alex" is in the list and again as an option of Member to Claim.
+    await expect(
+      page.getByRole("list").getByText("Alex", { exact: true }),
+    ).toBeVisible();
 
     await page.getByLabel("Member to Claim").selectOption({ label: "Alex" });
-    await page.getByLabel("Role").selectOption("helper");
+    await page.getByLabel("Role", { exact: true }).selectOption("helper");
     await page.getByRole("button", { name: "Create invite" }).click();
 
     const inviteLinkInput = page.getByLabel("Invite link");
@@ -30,28 +32,40 @@ test.describe.serial("Claim invites", () => {
     const inviteLink = await inviteLinkInput.inputValue();
     expect(inviteLink).toContain("/invite/");
 
-    await page.getByRole("button", { name: "Sign out" }).click();
-    await expect(page).toHaveURL("/sign-in");
+    // The invitee is a different person, so a different browser. Signing the
+    // Admin out here instead would end the session every later spec reuses.
+    // The empty storage state matters: a context from the `browser` fixture
+    // inherits `test.use`, so it would otherwise arrive as the Admin and see
+    // the Join button instead of the sign-up link.
+    const inviteeContext = await browser.newContext({
+      baseURL: new URL(inviteLink).origin,
+      storageState: { cookies: [], origins: [] },
+    });
+    const invitee = await inviteeContext.newPage();
 
-    await page.goto(inviteLink);
+    await invitee.goto(inviteLink);
     await expect(
-      page.getByRole("heading", { name: "Join Lovelace Household" }),
+      invitee.getByRole("heading", { name: "Join Lovelace Household" }),
     ).toBeVisible();
 
-    await page.getByRole("link", { name: "Sign up" }).click();
-    await page.getByLabel("Name").fill("Alex Hopper");
-    await page.getByLabel("Email").fill("alex@example.com");
-    await page.getByLabel("Password").fill(password);
-    await page.getByRole("button", { name: "Sign up" }).click();
+    await invitee.getByRole("link", { name: "Sign up" }).click();
+    await invitee.getByLabel("Name").fill("Alex Hopper");
+    await invitee.getByLabel("Email").fill("alex@example.com");
+    await invitee.getByLabel("Password").fill(password);
+    await invitee.getByRole("button", { name: "Sign up" }).click();
 
-    await expect(page).toHaveURL("/");
+    await expect(invitee).toHaveURL("/");
     await expect(
-      page.getByRole("heading", { name: "Lovelace Household" }),
+      invitee.getByRole("heading", { name: "Lovelace Household" }),
     ).toBeVisible();
 
-    await page.getByRole("link", { name: "Members" }).click();
-    await expect(page.getByText("Alex", { exact: true })).toBeVisible();
-    await expect(page.getByText("Alex Hopper")).toHaveCount(0);
-    await expect(page.getByText("Helper")).toBeVisible();
+    await invitee.getByRole("link", { name: "Members" }).click();
+    await expect(
+      invitee.getByRole("list").getByText("Alex", { exact: true }),
+    ).toBeVisible();
+    await expect(invitee.getByText("Alex Hopper")).toHaveCount(0);
+    await expect(invitee.getByText("Helper")).toBeVisible();
+
+    await inviteeContext.close();
   });
 });

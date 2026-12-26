@@ -1,5 +1,7 @@
 import { expect, test } from "@playwright/test";
 
+import { ADMIN_STATE } from "./admin-state";
+
 const admin = { name: "Ada Lovelace", email: "ada@example.com" };
 const password = "correct horse battery staple";
 
@@ -30,7 +32,10 @@ test.describe.serial("first sign-up and Household setup", () => {
     await page.getByLabel("Password").fill(password);
     await page.getByRole("button", { name: "Sign up" }).click();
 
-    await expect(page.getByRole("alert")).toContainText("invite");
+    // Scoped by its text: Next's route announcer also carries role="alert".
+    await expect(
+      page.getByRole("alert").filter({ hasText: "invite" }),
+    ).toBeVisible();
     await expect(page).toHaveURL("/sign-up");
   });
 
@@ -38,7 +43,7 @@ test.describe.serial("first sign-up and Household setup", () => {
     await page.goto("/sign-in");
     await page.getByLabel("Email").fill(admin.email);
     await page.getByLabel("Password").fill(password);
-    await page.getByRole("button", { name: "Sign in" }).click();
+    await page.getByRole("button", { name: "Sign in", exact: true }).click();
 
     await expect(page).toHaveURL("/");
     await expect(
@@ -50,11 +55,14 @@ test.describe.serial("first sign-up and Household setup", () => {
 
     await page.getByLabel("Email").fill(admin.email);
     await page.getByLabel("Password").fill(password);
-    await page.getByRole("button", { name: "Sign in" }).click();
+    await page.getByRole("button", { name: "Sign in", exact: true }).click();
 
     await expect(page).toHaveURL("/");
     await expect(
       page.getByRole("heading", { name: "Lovelace Household" }),
     ).toBeVisible();
+
+    // Every later spec reuses this session instead of signing in again.
+    await page.context().storageState({ path: ADMIN_STATE });
   });
 });

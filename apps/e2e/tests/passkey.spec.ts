@@ -1,11 +1,13 @@
 import type { Page } from "@playwright/test";
 import { expect, test } from "@playwright/test";
 
-// household.spec.ts signs this User up, and SIGNUP_MODE=invite means there
-// is no other way to get a second session to test with. `workers: 1` in
-// playwright.config.ts guarantees that file runs before this one.
-const admin = { email: "ada@example.com" };
-const password = "correct horse battery staple";
+import { ADMIN_STATE } from "./admin-state";
+
+// household.spec.ts signs this User up and saves their session, and
+// SIGNUP_MODE=invite means there is no other way to get a session to test
+// with. `workers: 1` in playwright.config.ts guarantees that file runs first.
+
+test.use({ storageState: ADMIN_STATE });
 
 /** A resident-key authenticator CDP auto-approves, so no UI prompt blocks the test. */
 async function addVirtualAuthenticator(page: Page) {
@@ -29,12 +31,7 @@ test.describe.serial("passkeys", () => {
   }) => {
     await addVirtualAuthenticator(page);
 
-    await page.goto("/sign-in");
-    await page.getByLabel("Email").fill(admin.email);
-    await page.getByLabel("Password").fill(password);
-    await page.getByRole("button", { name: "Sign in" }).click();
-    await expect(page).toHaveURL("/");
-
+    await page.goto("/");
     await page.getByRole("link", { name: "Account" }).click();
     await page.getByLabel("Passkey name").fill("Test device");
     await page.getByRole("button", { name: "Add passkey" }).click();

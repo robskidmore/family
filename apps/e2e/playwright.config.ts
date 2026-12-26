@@ -15,7 +15,9 @@ export default defineConfig({
   reporter: "list",
   use: { baseURL },
   webServer: {
-    command: `${COMPOSE} down --volumes --remove-orphans && ${COMPOSE} up --build --detach --wait`,
+    // AUTH_RATE_LIMIT=off: the suite signs in and signs up faster than Better
+    // Auth's per-IP limit allows, and every request comes from one address.
+    command: `${COMPOSE} down --volumes --remove-orphans && AUTH_RATE_LIMIT=off ${COMPOSE} up --build --detach --wait`,
     url: `${baseURL}/api/health`,
     reuseExistingServer: false,
     timeout: 180_000,
