@@ -15,12 +15,13 @@ import {
 import { Input } from "@family/ui/input";
 
 import { useTRPC } from "~/trpc/react";
+import { DEFAULT_MEMBER_COLOR } from "./default-member-color";
 
 export function AddMemberForm() {
   const router = useRouter();
   const trpc = useTRPC();
   const [displayName, setDisplayName] = useState("");
-  const [color, setColor] = useState("#64748b");
+  const [color, setColor] = useState(DEFAULT_MEMBER_COLOR);
 
   const createMember = useMutation(
     trpc.member.create.mutationOptions({

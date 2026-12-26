@@ -8,6 +8,7 @@ import { Button } from "@family/ui/button";
 import { Input } from "@family/ui/input";
 
 import { useTRPC } from "~/trpc/react";
+import { DEFAULT_MEMBER_COLOR } from "./default-member-color";
 
 export function MemberActions(props: {
   member: { id: string; displayName: string; color: string | null };
@@ -16,7 +17,9 @@ export function MemberActions(props: {
   const trpc = useTRPC();
   const [editing, setEditing] = useState(false);
   const [displayName, setDisplayName] = useState(props.member.displayName);
-  const [color, setColor] = useState(props.member.color ?? "#64748b");
+  const [color, setColor] = useState(
+    props.member.color ?? DEFAULT_MEMBER_COLOR,
+  );
 
   const updateMember = useMutation(
     trpc.member.update.mutationOptions({

@@ -1,22 +1,10 @@
-import { redirect } from "next/navigation";
-
-import { getSession } from "~/server/auth";
-import { createCaller } from "~/trpc/server";
 import { AddMemberForm } from "./add-member-form";
+import { requireHouseholdMembership } from "./household-membership";
 import { HouseholdSettingsForm } from "./household-settings-form";
 import { MemberActions } from "./member-actions";
 
 export default async function MembersPage() {
-  const session = await getSession();
-  if (!session) redirect("/sign-in");
-
-  const caller = await createCaller();
-  const [household] = await caller.household.listMine();
-  if (!household) redirect("/setup");
-
-  const members = await caller.member.list({});
-  const me = members.find((member) => member.userId === session.user.id);
-  const isAdmin = me?.role === "admin";
+  const { household, members, isAdmin } = await requireHouseholdMembership();
 
   return (
     <main className="container flex min-h-screen max-w-2xl flex-col gap-8 py-10">

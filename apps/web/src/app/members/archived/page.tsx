@@ -1,20 +1,8 @@
-import { redirect } from "next/navigation";
-
-import { getSession } from "~/server/auth";
-import { createCaller } from "~/trpc/server";
+import { requireHouseholdMembership } from "../household-membership";
 import { RestoreMemberButton } from "./restore-member-button";
 
 export default async function ArchivedMembersPage() {
-  const session = await getSession();
-  if (!session) redirect("/sign-in");
-
-  const caller = await createCaller();
-  const [household] = await caller.household.listMine();
-  if (!household) redirect("/setup");
-
-  const activeMembers = await caller.member.list({});
-  const me = activeMembers.find((member) => member.userId === session.user.id);
-  const isAdmin = me?.role === "admin";
+  const { caller, isAdmin } = await requireHouseholdMembership();
 
   const archivedMembers = await caller.member.list({ archived: true });
 
