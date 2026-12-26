@@ -1,6 +1,6 @@
 import type { TRPCQueryOptions } from "@trpc/tanstack-react-query";
 import { cache } from "react";
-import { cookies, headers } from "next/headers";
+import { cookies } from "next/headers";
 import { dehydrate, HydrationBoundary } from "@tanstack/react-query";
 import { createTRPCOptionsProxy } from "@trpc/tanstack-react-query";
 
@@ -8,7 +8,7 @@ import type { AppRouter } from "@family/api";
 import { appRouter, createCallerFactory, createTRPCContext } from "@family/api";
 
 import { ACTIVE_HOUSEHOLD_COOKIE } from "~/lib/household-cookie";
-import { auth } from "~/server/auth";
+import { getSession } from "~/server/auth";
 import { db } from "~/server/db";
 import { createQueryClient } from "./query-client";
 
@@ -17,11 +17,8 @@ import { createQueryClient } from "./query-client";
  * handling a tRPC call from a React Server Component.
  */
 const createContext = cache(async () => {
-  const heads = new Headers(await headers());
-  heads.set("x-trpc-source", "rsc");
-
   const [authSession, cookieStore] = await Promise.all([
-    auth.api.getSession({ headers: heads }),
+    getSession(),
     cookies(),
   ]);
 

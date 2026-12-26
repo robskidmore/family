@@ -1,12 +1,11 @@
-import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 
-import { auth } from "~/server/auth";
+import { getSession } from "~/server/auth";
 import { createCaller } from "~/trpc/server";
 import { SignOutButton } from "./sign-out-button";
 
 export default async function HomePage() {
-  const session = await auth.api.getSession({ headers: await headers() });
+  const session = await getSession();
 
   if (!session) {
     return (
