@@ -43,7 +43,7 @@ docker exec "$container" pg_isready -U family >/dev/null 2>&1 || {
 
 cat > "$wt/.env" <<EOF
 DATABASE_URL=postgres://family:family@localhost:$pg_port/family
-BETTER_AUTH_SECRET=qa-secret-not-for-production
+BETTER_AUTH_SECRET=qa-secret-not-for-production-0123456789abcdef
 BETTER_AUTH_URL=http://localhost:$port
 SIGNUP_MODE=${SIGNUP_MODE:-invite}
 EOF
