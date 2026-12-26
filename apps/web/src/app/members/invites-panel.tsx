@@ -13,13 +13,10 @@ import {
 } from "@family/ui/field";
 import { Input } from "@family/ui/input";
 
+import { roleLabel } from "~/lib/role-label";
 import { useTRPC } from "~/trpc/react";
 
 const inviteRoles = ["adult", "admin", "helper"] as const;
-
-function roleLabel(role: string) {
-  return role.charAt(0).toUpperCase() + role.slice(1);
-}
 
 export function InvitesPanel() {
   const trpc = useTRPC();

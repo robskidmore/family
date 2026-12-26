@@ -1,5 +1,7 @@
+import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 
+import { ACTIVE_HOUSEHOLD_COOKIE } from "~/lib/household-cookie";
 import { getSession } from "~/server/auth";
 import { createCaller } from "~/trpc/server";
 
@@ -17,10 +19,12 @@ export async function requireHouseholdMembership() {
   const [firstHousehold] = households;
   if (!firstHousehold) redirect("/setup");
 
-  const members = await caller.member.list({});
+  const cookieStore = await cookies();
+  const activeId = cookieStore.get(ACTIVE_HOUSEHOLD_COOKIE)?.value;
   const household =
-    households.find((candidate) => candidate.id === members[0]?.householdId) ??
-    firstHousehold;
+    households.find((candidate) => candidate.id === activeId) ?? firstHousehold;
+
+  const members = await caller.member.list({});
   const me = members.find((member) => member.userId === session.user.id);
   const isAdmin = me?.role === "admin";
 

@@ -2,7 +2,6 @@
 
 import { Suspense, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { useMutation } from "@tanstack/react-query";
 
 import { signIn } from "@family/auth/client";
 import { Button } from "@family/ui/button";
@@ -15,8 +14,7 @@ import {
 } from "@family/ui/field";
 import { Input } from "@family/ui/input";
 
-import { setActiveHouseholdCookie } from "~/lib/household-cookie";
-import { useTRPC } from "~/trpc/react";
+import { useAcceptInviteOnAuth } from "~/lib/use-accept-invite";
 
 export default function SignInPage() {
   return (
@@ -28,14 +26,13 @@ export default function SignInPage() {
 
 function SignInForm() {
   const router = useRouter();
-  const trpc = useTRPC();
   const token = useSearchParams().get("token") ?? undefined;
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string>();
   const [pending, setPending] = useState(false);
 
-  const acceptInvite = useMutation(trpc.invite.accept.mutationOptions());
+  const acceptInviteIfPresent = useAcceptInviteOnAuth();
 
   async function handleSignIn(
     signInCall: () => Promise<{ error: { message?: string } | null }>,
@@ -52,19 +49,11 @@ function SignInForm() {
       return;
     }
 
-    if (token) {
-      try {
-        const household = await acceptInvite.mutateAsync({ token });
-        setActiveHouseholdCookie(household.id);
-      } catch (acceptError) {
-        setPending(false);
-        setError(
-          acceptError instanceof Error
-            ? acceptError.message
-            : "Couldn't join the Household",
-        );
-        return;
-      }
+    const accepted = await acceptInviteIfPresent(token);
+    if (!accepted.ok) {
+      setPending(false);
+      setError(accepted.message);
+      return;
     }
 
     router.push("/");

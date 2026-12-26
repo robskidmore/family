@@ -1,10 +1,7 @@
+import { roleLabel } from "~/lib/role-label";
 import { getSession } from "~/server/auth";
 import { createCaller } from "~/trpc/server";
 import { AcceptInviteButton } from "./accept-invite-button";
-
-function roleLabel(role: string) {
-  return role.charAt(0).toUpperCase() + role.slice(1);
-}
 
 export default async function InvitePage(props: {
   params: Promise<{ token: string }>;
