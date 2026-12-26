@@ -12,6 +12,7 @@ export const env = createEnv({
     BETTER_AUTH_SECRET: z.string().min(1),
     BETTER_AUTH_URL: z.url().optional(),
     SIGNUP_MODE: z.enum(["invite", "open"]).default("invite"),
+    AUTH_RATE_LIMIT: z.enum(["on", "off"]).default("on"),
     SMTP_HOST: z.string().min(1).optional(),
     SMTP_PORT: z.coerce.number().int().positive().default(587),
     SMTP_USER: z.string().min(1).optional(),

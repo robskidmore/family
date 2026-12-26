@@ -27,12 +27,20 @@ export function createAuth(opts: {
   signupMode: SignupMode;
   /** Password reset by email and magic-link sign-in both need this. */
   mailer: Mailer | null;
+  /**
+   * Better Auth's per-IP rate limit on sign-in and sign-up, on by default.
+   * An instance behind a reverse proxy sees that proxy's IP for everyone in
+   * the Household, so a self-hoster can turn it off there. The e2e suite
+   * turns it off too, because it drives the app faster than a person can.
+   */
+  rateLimit?: boolean;
 }) {
   const mailer = opts.mailer;
 
   return betterAuth({
     secret: opts.secret,
     baseURL: opts.baseURL,
+    ...(opts.rateLimit === false && { rateLimit: { enabled: false } }),
     database: drizzleAdapter(opts.db, { provider: "pg", schema }),
     emailAndPassword: {
       enabled: true,

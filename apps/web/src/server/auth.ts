@@ -12,6 +12,7 @@ export const auth = createAuth({
   secret: env.BETTER_AUTH_SECRET,
   baseURL: env.BETTER_AUTH_URL,
   signupMode: env.SIGNUP_MODE,
+  rateLimit: env.AUTH_RATE_LIMIT !== "off",
   mailer,
 });
 
