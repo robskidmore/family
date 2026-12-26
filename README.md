@@ -59,8 +59,14 @@ comment. A few worth knowing about up front:
   you point at a database outside Compose.
 - `BETTER_AUTH_SECRET`: signs sessions. Generate your own; don't run past
   local testing with the example value.
+- `BETTER_AUTH_URL`: the URL people reach this instance on, `http://localhost:3000`
+  by default. Sign-in and sign-up are refused from any other origin, so set this
+  to your own domain before you put the app behind one.
 - `SIGNUP_MODE`: `invite` (default) closes sign-up after the first User;
   `open` lets anyone sign up.
+- `AUTH_RATE_LIMIT`: `on` by default, which limits sign-in and sign-up attempts
+  per IP. Set it to `off` behind a reverse proxy that doesn't pass the caller's
+  IP on, where the whole Household shares one bucket.
 - `SMTP_*`: optional. Leave unset to run with no mail server — invites are
   copy-link only, and a locked-out User asks a Household Admin to reset
   their password instead. Set these to turn on email invites, password
