@@ -41,3 +41,7 @@ dist/
 
 # tanstack
 .tanstack
+
+# playwright
+test-results/
+playwright-report/

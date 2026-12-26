@@ -1,0 +1,10 @@
+**/node_modules
+**/.next
+**/.turbo
+**/.cache
+**/dist
+.git
+.env
+.env.*.local
+test-results
+playwright-report
