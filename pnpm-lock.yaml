@@ -366,6 +366,9 @@ importers:
 
   packages/api:
     dependencies:
+      '@family/auth':
+        specifier: workspace:*
+        version: link:../auth
       '@family/db':
         specifier: workspace:*
         version: link:../db
@@ -415,6 +418,9 @@ importers:
       better-auth:
         specifier: ^1.7.32
         version: 1.7.32(@opentelemetry/api@1.10.0)(@types/react@19.3.0)(drizzle-kit@0.31.11)(next@16.4.6(@babel/core@7.29.13)(@opentelemetry/api@1.10.0)(@playwright/test@1.66.1)(@types/node@24.19.2)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(pg@8.23.1)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(vitest@4.1.12(@opentelemetry/api@1.10.0)(@types/node@24.19.2)(vite@8.3.8(@types/node@24.19.2)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.1)))
+      nodemailer:
+        specifier: ^11.3.0
+        version: 11.3.0
     devDependencies:
       '@family/eslint-config':
         specifier: workspace:*
@@ -443,6 +449,9 @@ importers:
       typescript:
         specifier: 'catalog:'
         version: 5.9.3
+      vitest:
+        specifier: 'catalog:'
+        version: 4.1.12(@opentelemetry/api@1.10.0)(@types/node@24.19.2)(vite@8.3.8(@types/node@24.19.2)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.1))
 
   packages/db:
     dependencies:
@@ -4075,6 +4084,10 @@ packages:
   node-releases@2.0.65:
     resolution: {integrity: sha512-PfvofsGQ+MiOQIPkX9fU8ELUWmy5zL74CdQaph/ismKszfFkfwXaw0cGiwbwym2hT9k5+mdyl8O5WQ1MD8EHmA==}
     engines: {node: '>=18'}
+
+  nodemailer@11.3.0:
+    resolution: {integrity: sha512-00pNn/8K3BI7rff7NzXkxNfzZ5c9mjqgsgQ0nzRzTE9IvrZgTwxWwrB8SRTdKnsH+vtmcQIRo2e9f+xlx088jA==}
+    engines: {node: '>=20.0.0'}
 
   non-error@0.1.0:
     resolution: {integrity: sha512-TMB1uHiGsHRGv1uYclfhivcnf0/PdFp2pNqRxXjncaAsjYMoisaQJI+SSZCqRq+VliwRTC8tsMQfmrWjDMhkPQ==}
@@ -8088,6 +8101,8 @@ snapshots:
       semver: 6.3.2
 
   node-releases@2.0.65: {}
+
+  nodemailer@11.3.0: {}
 
   non-error@0.1.0: {}
 

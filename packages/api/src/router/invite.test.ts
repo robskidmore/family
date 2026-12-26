@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 
+import { createTestMailer } from "@family/auth";
 import { eq } from "@family/db";
 import { invite } from "@family/db/schema";
 import { createTestDb } from "@family/db/testing";
@@ -24,6 +25,37 @@ describe("invite.create", () => {
     const created = await adultCaller.invite.create({ role: "helper" });
 
     expect(created.role).toBe("helper");
+  });
+
+  it("emails the invite link when SMTP is configured", async () => {
+    const db = await createTestDb();
+    const { household } = await householdWithAdult(db);
+    const { mailer, sent } = createTestMailer();
+    const adminWithMail = await callerFor(db, {
+      userId: "admin",
+      name: "Ada",
+      activeHouseholdId: household.id,
+      mailer,
+    });
+
+    const created = await adminWithMail.invite.create({
+      role: "adult",
+      email: "zoe@example.com",
+    });
+
+    expect(created.emailedTo).toBe("zoe@example.com");
+    expect(sent).toHaveLength(1);
+    expect(sent[0]).toMatchObject({ to: "zoe@example.com" });
+    expect(sent[0]?.text).toContain(`/invite/${created.token}`);
+  });
+
+  it("refuses to email an invite when SMTP isn't configured", async () => {
+    const db = await createTestDb();
+    const { adminCaller } = await householdWithAdult(db);
+
+    await expect(
+      adminCaller.invite.create({ role: "adult", email: "zoe@example.com" }),
+    ).rejects.toMatchObject({ code: "BAD_REQUEST" });
   });
 });
 

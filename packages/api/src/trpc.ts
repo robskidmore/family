@@ -2,6 +2,7 @@ import { initTRPC, TRPCError } from "@trpc/server";
 import superjson from "superjson";
 import { z, ZodError } from "zod/v4";
 
+import type { Mailer } from "@family/auth";
 import type { Database } from "@family/db";
 import { and, eq, isNull } from "@family/db";
 import { member } from "@family/db/schema";
@@ -24,11 +25,17 @@ export function createTRPCContext(opts: {
   db: Database;
   session: AuthSession | null;
   activeHouseholdId: string | null;
+  /** Lets a router email something, such as an invite. Null when SMTP isn't configured. */
+  mailer: Mailer | null;
+  /** The instance's own origin, for building links in emails. */
+  baseUrl: string;
 }) {
   return {
     db: opts.db,
     session: opts.session,
     activeHouseholdId: opts.activeHouseholdId,
+    mailer: opts.mailer,
+    baseUrl: opts.baseUrl,
   };
 }
 

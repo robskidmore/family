@@ -11,7 +11,12 @@ import { useTRPC } from "~/trpc/react";
 import { DEFAULT_MEMBER_COLOR } from "./default-member-color";
 
 export function MemberActions(props: {
-  member: { id: string; displayName: string; color: string | null };
+  member: {
+    id: string;
+    displayName: string;
+    color: string | null;
+    userId: string | null;
+  };
 }) {
   const router = useRouter();
   const trpc = useTRPC();
@@ -20,6 +25,7 @@ export function MemberActions(props: {
   const [color, setColor] = useState(
     props.member.color ?? DEFAULT_MEMBER_COLOR,
   );
+  const [temporaryPassword, setTemporaryPassword] = useState<string>();
 
   const updateMember = useMutation(
     trpc.member.update.mutationOptions({
@@ -32,6 +38,11 @@ export function MemberActions(props: {
   const archiveMember = useMutation(
     trpc.member.archive.mutationOptions({
       onSuccess: () => router.refresh(),
+    }),
+  );
+  const resetPassword = useMutation(
+    trpc.member.resetPassword.mutationOptions({
+      onSuccess: (result) => setTemporaryPassword(result.temporaryPassword),
     }),
   );
 
@@ -73,24 +84,42 @@ export function MemberActions(props: {
   }
 
   return (
-    <div className="flex items-center gap-2">
-      <Button
-        type="button"
-        variant="outline"
-        size="sm"
-        onClick={() => setEditing(true)}
-      >
-        Edit
-      </Button>
-      <Button
-        type="button"
-        variant="destructive"
-        size="sm"
-        disabled={archiveMember.isPending}
-        onClick={() => archiveMember.mutate({ id: props.member.id })}
-      >
-        Archive
-      </Button>
+    <div className="flex flex-col items-end gap-2">
+      <div className="flex items-center gap-2">
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          onClick={() => setEditing(true)}
+        >
+          Edit
+        </Button>
+        {props.member.userId && (
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            disabled={resetPassword.isPending}
+            onClick={() => resetPassword.mutate({ id: props.member.id })}
+          >
+            Reset password
+          </Button>
+        )}
+        <Button
+          type="button"
+          variant="destructive"
+          size="sm"
+          disabled={archiveMember.isPending}
+          onClick={() => archiveMember.mutate({ id: props.member.id })}
+        >
+          Archive
+        </Button>
+      </div>
+      {temporaryPassword && (
+        <p className="text-muted-foreground text-xs">
+          New password: <code>{temporaryPassword}</code>
+        </p>
+      )}
     </div>
   );
 }

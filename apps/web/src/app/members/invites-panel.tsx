@@ -18,10 +18,12 @@ import { useTRPC } from "~/trpc/react";
 
 const inviteRoles = ["adult", "admin", "helper"] as const;
 
-export function InvitesPanel() {
+export function InvitesPanel(props: { smtpEnabled: boolean }) {
   const trpc = useTRPC();
   const [role, setRole] = useState<(typeof inviteRoles)[number]>("adult");
+  const [email, setEmail] = useState("");
   const [inviteLink, setInviteLink] = useState<string>();
+  const [emailedTo, setEmailedTo] = useState<string>();
 
   const pendingInvites = useQuery(trpc.invite.listPending.queryOptions());
 
@@ -29,6 +31,8 @@ export function InvitesPanel() {
     trpc.invite.create.mutationOptions({
       onSuccess: (created) => {
         setInviteLink(`${window.location.origin}/invite/${created.token}`);
+        setEmailedTo(created.emailedTo);
+        setEmail("");
         void pendingInvites.refetch();
       },
     }),
@@ -46,7 +50,10 @@ export function InvitesPanel() {
       <form
         onSubmit={(event) => {
           event.preventDefault();
-          createInvite.mutate({ role });
+          createInvite.mutate({
+            role,
+            ...(props.smtpEnabled && email ? { email } : {}),
+          });
         }}
       >
         <FieldGroup>
@@ -67,6 +74,18 @@ export function InvitesPanel() {
               ))}
             </select>
           </Field>
+          {props.smtpEnabled && (
+            <Field orientation="responsive">
+              <FieldLabel htmlFor="invite-email">Email (optional)</FieldLabel>
+              <Input
+                id="invite-email"
+                type="email"
+                placeholder="Leave blank to just get a link"
+                value={email}
+                onChange={(event) => setEmail(event.target.value)}
+              />
+            </Field>
+          )}
           {createInvite.isError && (
             <FieldError>{createInvite.error.message}</FieldError>
           )}
@@ -76,6 +95,11 @@ export function InvitesPanel() {
         </FieldGroup>
       </form>
 
+      {emailedTo && (
+        <p className="text-muted-foreground text-sm">
+          Invite emailed to {emailedTo}.
+        </p>
+      )}
       {inviteLink && (
         <Field orientation="responsive">
           <FieldLabel htmlFor="invite-link">Invite link</FieldLabel>
