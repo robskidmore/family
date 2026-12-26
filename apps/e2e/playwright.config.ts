@@ -1,5 +1,7 @@
 import { defineConfig } from "@playwright/test";
 
+import { COMPOSE } from "./tests/compose";
+
 const baseURL = "http://localhost:3000";
 
 export default defineConfig({
@@ -9,8 +11,7 @@ export default defineConfig({
   reporter: "list",
   use: { baseURL },
   webServer: {
-    command:
-      "docker compose -f ../../docker-compose.yml down --volumes --remove-orphans && docker compose -f ../../docker-compose.yml up --build --detach --wait",
+    command: `${COMPOSE} down --volumes --remove-orphans && ${COMPOSE} up --build --detach --wait`,
     url: `${baseURL}/api/health`,
     reuseExistingServer: false,
     timeout: 180_000,

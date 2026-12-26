@@ -1,7 +1,7 @@
 import { execSync } from "node:child_process";
 import { expect, test } from "@playwright/test";
 
-const COMPOSE = "docker compose -f ../../docker-compose.yml";
+import { COMPOSE } from "./compose";
 
 async function waitForLog(service: string, text: string, timeoutMs = 30_000) {
   const deadline = Date.now() + timeoutMs;

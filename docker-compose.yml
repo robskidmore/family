@@ -1,3 +1,14 @@
+x-app: &app
+  build: .
+  image: ghcr.io/robskidmore/family:latest
+  restart: unless-stopped
+  depends_on:
+    postgres:
+      condition: service_healthy
+
+x-database-url: &database-url
+  DATABASE_URL: postgres://family:family@postgres:5432/family
+
 services:
   postgres:
     image: postgres:18-alpine
@@ -17,17 +28,12 @@ services:
       retries: 10
 
   web:
-    build: .
-    image: ghcr.io/robskidmore/family:latest
+    <<: *app
     command: web
-    restart: unless-stopped
     ports:
       - "3000:3000"
     environment:
-      DATABASE_URL: postgres://family:family@postgres:5432/family
-    depends_on:
-      postgres:
-        condition: service_healthy
+      <<: *database-url
     healthcheck:
       test:
         [
@@ -43,24 +49,14 @@ services:
       start_period: 15s
 
   worker:
-    build: .
-    image: ghcr.io/robskidmore/family:latest
+    <<: *app
     command: worker
-    restart: unless-stopped
     environment:
-      DATABASE_URL: postgres://family:family@postgres:5432/family
-    depends_on:
-      postgres:
-        condition: service_healthy
+      <<: *database-url
 
   realtime:
-    build: .
-    image: ghcr.io/robskidmore/family:latest
+    <<: *app
     command: realtime
-    restart: unless-stopped
-    depends_on:
-      postgres:
-        condition: service_healthy
 
 volumes:
   postgres-data:

@@ -1,10 +1,9 @@
 import { execSync } from "node:child_process";
 
+import { COMPOSE } from "./compose";
+
 export default function globalTeardown() {
-  execSync(
-    "docker compose -f ../../docker-compose.yml down --volumes --remove-orphans",
-    {
-      stdio: "inherit",
-    },
-  );
+  execSync(`${COMPOSE} down --volumes --remove-orphans`, {
+    stdio: "inherit",
+  });
 }
