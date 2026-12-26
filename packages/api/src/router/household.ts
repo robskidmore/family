@@ -81,6 +81,9 @@ export const householdRouter = createTRPCRouter({
       .innerJoin(member, eq(member.householdId, household.id))
       .where(
         and(eq(member.userId, ctx.session.user.id), isNull(member.archivedAt)),
-      ),
+      )
+      // Oldest membership first, so the Household the client shows first is the
+      // one the API falls back to when no active Household is sent.
+      .orderBy(member.createdAt),
   ),
 });

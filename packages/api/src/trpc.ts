@@ -66,15 +66,34 @@ export const protectedProcedure = t.procedure.use(({ ctx, next }) => {
 });
 
 /**
+ * The Household a User works in when the client names none, which is every
+ * request until they sign in and the browser stores one. Their oldest
+ * unarchived Member's Household, the same one the home page shows first.
+ */
+async function defaultHouseholdId(db: Database, userId: string) {
+  const [row] = await db
+    .select({ householdId: member.householdId })
+    .from(member)
+    .where(and(eq(member.userId, userId), isNull(member.archivedAt)))
+    .orderBy(member.createdAt)
+    .limit(1);
+  return row?.householdId ?? null;
+}
+
+/**
  * Requires the active Household to carry an unarchived Member for the
  * signed-in User, and attaches that Member and Household ID to the context.
  */
 export const householdProcedure = protectedProcedure.use(
   async ({ ctx, next }) => {
-    if (!ctx.activeHouseholdId) {
+    const activeHouseholdId =
+      ctx.activeHouseholdId ??
+      (await defaultHouseholdId(ctx.db, ctx.session.user.id));
+
+    if (!activeHouseholdId) {
       throw new TRPCError({
         code: "BAD_REQUEST",
-        message: "No active Household was sent with this request",
+        message: "You have no Household to work in",
       });
     }
 
@@ -83,7 +102,7 @@ export const householdProcedure = protectedProcedure.use(
       .from(member)
       .where(
         and(
-          eq(member.householdId, ctx.activeHouseholdId),
+          eq(member.householdId, activeHouseholdId),
           eq(member.userId, ctx.session.user.id),
           isNull(member.archivedAt),
         ),
@@ -100,7 +119,7 @@ export const householdProcedure = protectedProcedure.use(
     return next({
       ctx: {
         ...ctx,
-        householdId: ctx.activeHouseholdId,
+        householdId: activeHouseholdId,
         member: householdMember,
       },
     });

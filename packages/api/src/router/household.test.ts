@@ -56,12 +56,28 @@ describe("household.get", () => {
     });
   });
 
-  it("rejects when no active Household is set", async () => {
+  it("rejects when the User has no Household at all", async () => {
     const db = await createTestDb();
     const caller = await callerFor(db, { userId: "u1", name: "Ada" });
 
     await expect(caller.household.get()).rejects.toMatchObject({
       code: "BAD_REQUEST",
+    });
+  });
+
+  it("falls back to the User's own Household when the client sends none", async () => {
+    const db = await createTestDb();
+    const setup = await callerFor(db, { userId: "u1", name: "Ada" });
+    const household = await setup.household.create({
+      name: "Lovelace",
+      timeZone: "America/Los_Angeles",
+    });
+
+    // A browser that has just signed in sends no active Household.
+    const freshlySignedIn = await callerFor(db, { userId: "u1", name: "Ada" });
+
+    await expect(freshlySignedIn.household.get()).resolves.toMatchObject({
+      id: household.id,
     });
   });
 });
