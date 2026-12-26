@@ -1,14 +1,39 @@
 import { TRPCError } from "@trpc/server";
 import { z } from "zod/v4";
 
-import { and, eq, isNotNull, isNull } from "@family/db";
-import { member } from "@family/db/schema";
+import type { Database } from "@family/db/client";
+import { and, eq, isNotNull, isNull, ne } from "@family/db";
+import { member, memberRoles } from "@family/db/schema";
 
 import {
   createTRPCRouter,
   householdAdminProcedure,
   householdProcedure,
 } from "../trpc";
+
+const NO_OTHER_ADMIN_MESSAGE =
+  "This would leave the Household with no Admin. Promote someone else to Admin first.";
+
+/** Whether some other unarchived Member of the Household is an Admin. */
+function hasOtherUnarchivedAdmin(
+  db: Database,
+  householdId: string,
+  excludeMemberId: string,
+) {
+  return db
+    .select({ id: member.id })
+    .from(member)
+    .where(
+      and(
+        eq(member.householdId, householdId),
+        eq(member.role, "admin"),
+        isNull(member.archivedAt),
+        ne(member.id, excludeMemberId),
+      ),
+    )
+    .limit(1)
+    .then((rows) => rows.length > 0);
+}
 
 const listInput = z.object({
   archived: z.boolean().optional().default(false),
@@ -26,6 +51,11 @@ const updateInput = z.object({
 });
 
 const idInput = z.object({ id: z.string() });
+
+const setRoleInput = z.object({
+  id: z.string(),
+  role: z.enum(memberRoles),
+});
 
 export const memberRouter = createTRPCRouter({
   /** Every Member of the active Household, unarchived by default. */
@@ -83,14 +113,31 @@ export const memberRouter = createTRPCRouter({
   archive: householdAdminProcedure
     .input(idInput)
     .mutation(async ({ ctx, input }) => {
-      const [archived] = await ctx.db
-        .update(member)
-        .set({ archivedAt: new Date() })
+      const [target] = await ctx.db
+        .select()
+        .from(member)
         .where(
           and(eq(member.id, input.id), eq(member.householdId, ctx.householdId)),
         )
+        .limit(1);
+      if (!target) throw new TRPCError({ code: "NOT_FOUND" });
+
+      if (
+        target.role === "admin" &&
+        !(await hasOtherUnarchivedAdmin(ctx.db, ctx.householdId, target.id))
+      ) {
+        throw new TRPCError({
+          code: "BAD_REQUEST",
+          message: NO_OTHER_ADMIN_MESSAGE,
+        });
+      }
+
+      const [archived] = await ctx.db
+        .update(member)
+        .set({ archivedAt: new Date() })
+        .where(eq(member.id, target.id))
         .returning();
-      if (!archived) throw new TRPCError({ code: "NOT_FOUND" });
+      if (!archived) throw new Error("Member archive returned no row");
       return archived;
     }),
 
@@ -108,4 +155,72 @@ export const memberRouter = createTRPCRouter({
       if (!restored) throw new TRPCError({ code: "NOT_FOUND" });
       return restored;
     }),
+
+  /** Promotes an Adult to Admin or demotes an Admin to Adult. Admin only. */
+  setRole: householdAdminProcedure
+    .input(setRoleInput)
+    .mutation(async ({ ctx, input }) => {
+      const [target] = await ctx.db
+        .select()
+        .from(member)
+        .where(
+          and(eq(member.id, input.id), eq(member.householdId, ctx.householdId)),
+        )
+        .limit(1);
+      if (!target) throw new TRPCError({ code: "NOT_FOUND" });
+      if (!target.userId) {
+        throw new TRPCError({
+          code: "BAD_REQUEST",
+          message: "A Member with no User has no role",
+        });
+      }
+
+      if (
+        target.role === "admin" &&
+        input.role !== "admin" &&
+        !(await hasOtherUnarchivedAdmin(ctx.db, ctx.householdId, target.id))
+      ) {
+        throw new TRPCError({
+          code: "BAD_REQUEST",
+          message: NO_OTHER_ADMIN_MESSAGE,
+        });
+      }
+
+      const [updated] = await ctx.db
+        .update(member)
+        .set({ role: input.role })
+        .where(eq(member.id, target.id))
+        .returning();
+      if (!updated) throw new Error("Member setRole returned no row");
+      return updated;
+    }),
+
+  /** Archives the caller's own Member in the active Household, leaving their other Households alone. */
+  leave: householdProcedure.mutation(async ({ ctx }) => {
+    if (ctx.member.role === "helper") {
+      throw new TRPCError({
+        code: "FORBIDDEN",
+        message:
+          "A Helper cannot leave a Household. An Admin can archive you instead.",
+      });
+    }
+
+    if (
+      ctx.member.role === "admin" &&
+      !(await hasOtherUnarchivedAdmin(ctx.db, ctx.householdId, ctx.member.id))
+    ) {
+      throw new TRPCError({
+        code: "BAD_REQUEST",
+        message: NO_OTHER_ADMIN_MESSAGE,
+      });
+    }
+
+    const [left] = await ctx.db
+      .update(member)
+      .set({ archivedAt: new Date() })
+      .where(eq(member.id, ctx.member.id))
+      .returning();
+    if (!left) throw new Error("Member leave returned no row");
+    return left;
+  }),
 });

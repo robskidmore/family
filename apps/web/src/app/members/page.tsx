@@ -1,8 +1,10 @@
+import { roleLabel } from "~/lib/role-label";
 import { AddMemberForm } from "./add-member-form";
 import { requireHouseholdMembership } from "./household-membership";
 import { HouseholdSettingsForm } from "./household-settings-form";
 import { InvitesPanel } from "./invites-panel";
 import { MemberActions } from "./member-actions";
+import { RoleSelect } from "./role-select";
 
 export default async function MembersPage() {
   const { household, members, isAdmin } = await requireHouseholdMembership();
@@ -32,8 +34,22 @@ export default async function MembersPage() {
                 style={{ backgroundColor: member.color ?? "transparent" }}
               />
               <span>{member.displayName}</span>
+              {member.role && (
+                <span className="text-muted-foreground text-xs">
+                  {roleLabel(member.role)}
+                </span>
+              )}
             </div>
-            {isAdmin && <MemberActions member={member} />}
+            <div className="flex items-center gap-2">
+              {isAdmin && member.role && (
+                <RoleSelect
+                  memberId={member.id}
+                  displayName={member.displayName}
+                  role={member.role}
+                />
+              )}
+              {isAdmin && <MemberActions member={member} />}
+            </div>
           </li>
         ))}
       </ul>

@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { createTestDb } from "@family/db/testing";
 
-import { householdWithAdult } from "./test-helpers";
+import { callerFor, householdWithAdult } from "./test-helpers";
 
 describe("member.list", () => {
   it("excludes archived Members by default", async () => {
@@ -139,5 +139,140 @@ describe("member.restore", () => {
     await expect(
       adultCaller.member.restore({ id: kid.id }),
     ).rejects.toMatchObject({ code: "FORBIDDEN" });
+  });
+
+  it("refuses to archive the last unarchived Admin", async () => {
+    const db = await createTestDb();
+    const { adminCaller } = await householdWithAdult(db);
+    const members = await adminCaller.member.list({});
+    const admin = members.find((m) => m.displayName === "Ada");
+    if (!admin) throw new Error("admin not found");
+
+    await expect(
+      adminCaller.member.archive({ id: admin.id }),
+    ).rejects.toMatchObject({ code: "BAD_REQUEST" });
+  });
+});
+
+describe("member.setRole", () => {
+  it("lets an Admin promote an Adult to Admin", async () => {
+    const db = await createTestDb();
+    const { adminCaller } = await householdWithAdult(db);
+    const members = await adminCaller.member.list({});
+    const adult = members.find((m) => m.displayName === "Grace");
+    if (!adult) throw new Error("adult not found");
+
+    const promoted = await adminCaller.member.setRole({
+      id: adult.id,
+      role: "admin",
+    });
+
+    expect(promoted.role).toBe("admin");
+  });
+
+  it("lets an Admin demote another Admin to Adult", async () => {
+    const db = await createTestDb();
+    const { adminCaller } = await householdWithAdult(db);
+    const members = await adminCaller.member.list({});
+    const adult = members.find((m) => m.displayName === "Grace");
+    if (!adult) throw new Error("adult not found");
+    await adminCaller.member.setRole({ id: adult.id, role: "admin" });
+
+    const demoted = await adminCaller.member.setRole({
+      id: adult.id,
+      role: "adult",
+    });
+
+    expect(demoted.role).toBe("adult");
+  });
+
+  it("refuses an Adult", async () => {
+    const db = await createTestDb();
+    const { adminCaller, adultCaller } = await householdWithAdult(db);
+    const members = await adminCaller.member.list({});
+    const adult = members.find((m) => m.displayName === "Grace");
+    if (!adult) throw new Error("adult not found");
+
+    await expect(
+      adultCaller.member.setRole({ id: adult.id, role: "admin" }),
+    ).rejects.toMatchObject({ code: "FORBIDDEN" });
+  });
+
+  it("refuses to demote the last unarchived Admin", async () => {
+    const db = await createTestDb();
+    const { adminCaller } = await householdWithAdult(db);
+    const members = await adminCaller.member.list({});
+    const admin = members.find((m) => m.displayName === "Ada");
+    if (!admin) throw new Error("admin not found");
+
+    await expect(
+      adminCaller.member.setRole({ id: admin.id, role: "adult" }),
+    ).rejects.toMatchObject({ code: "BAD_REQUEST" });
+  });
+});
+
+describe("member.leave", () => {
+  it("archives the caller's Member in the active Household and keeps their other Households", async () => {
+    const db = await createTestDb();
+    const { adultCaller } = await householdWithAdult(db);
+
+    const secondAdmin = await callerFor(db, {
+      userId: "second-admin",
+      name: "Mae",
+    });
+    const householdB = await secondAdmin.household.create({
+      name: "Hopper",
+      timeZone: "America/Los_Angeles",
+    });
+    const secondAdminInB = await callerFor(db, {
+      userId: "second-admin",
+      name: "Mae",
+      activeHouseholdId: householdB.id,
+    });
+    const invited = await secondAdminInB.invite.create({ role: "adult" });
+
+    const adultOutsider = await callerFor(db, {
+      userId: "adult",
+      name: "Grace",
+    });
+    await adultOutsider.invite.accept({ token: invited.token });
+
+    const left = await adultCaller.member.leave();
+
+    expect(left.archivedAt).not.toBeNull();
+    const remaining = await adultOutsider.household.listMine();
+    expect(remaining.map((h) => h.id)).toEqual([householdB.id]);
+  });
+
+  it("refuses to leave if the caller is the last unarchived Admin", async () => {
+    const db = await createTestDb();
+    const { adminCaller } = await householdWithAdult(db);
+
+    await expect(adminCaller.member.leave()).rejects.toMatchObject({
+      code: "BAD_REQUEST",
+    });
+  });
+
+  it("refuses a Helper", async () => {
+    const db = await createTestDb();
+    const { adminCaller } = await householdWithAdult(db);
+    const invited = await adminCaller.invite.create({ role: "helper" });
+
+    const helperOutsider = await callerFor(db, {
+      userId: "helper",
+      name: "Hal",
+    });
+    const household = await helperOutsider.invite.accept({
+      token: invited.token,
+    });
+    const helperCaller = await callerFor(db, {
+      userId: "helper",
+      name: "Hal",
+      activeHouseholdId: household.id,
+    });
+
+    await expect(helperCaller.member.leave()).rejects.toMatchObject({
+      code: "FORBIDDEN",
+    });
   });
 });
