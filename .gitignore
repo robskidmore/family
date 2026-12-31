@@ -13,6 +13,9 @@ coverage
 out/
 next-env.d.ts
 
+# Next.js writes this from node_modules on every dev run
+apps/*/AGENTS.md
+
 .output/
 
 # production
