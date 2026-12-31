@@ -13,6 +13,9 @@ coverage
 out/
 next-env.d.ts
 
+# Next.js writes this from node_modules on every dev run
+apps/*/AGENTS.md
+
 .output/
 
 # production
@@ -41,3 +44,17 @@ dist/
 
 # tanstack
 .tanstack
+
+# playwright
+test-results/
+playwright-report/
+
+# qa-family evidence and instance state
+.qa/
+
+# ux-climb
+.ux-climb/auth.json
+.ux-climb/**/*.png
+.ux-climb/**/*.jpg
+.ux-climb/**/*.webp
+.ux-climb/**/judges/

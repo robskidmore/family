@@ -28,6 +28,7 @@
     "sandcastle:cleanup:apply": "pnpm sandcastle:bin cleanup --apply",
     "sandcastle:cleanup:force": "pnpm sandcastle:bin cleanup --force --apply",
     "test": "turbo run test",
+    "test:e2e": "pnpm -F @family/e2e e2e",
     "typecheck": "turbo run typecheck",
     "ui-add": "turbo run ui-add"
   },
@@ -40,6 +41,7 @@
     "husky": "^9.1.7",
     "lint-staged": "^16",
     "prettier": "catalog:",
+    "tsx": "^4.20.0",
     "turbo": "^2.11.13",
     "typescript": "catalog:"
   },

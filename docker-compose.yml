@@ -1,0 +1,74 @@
+x-app: &app
+  build: .
+  image: ghcr.io/robskidmore/family:latest
+  restart: unless-stopped
+  depends_on:
+    postgres:
+      condition: service_healthy
+
+x-database-url: &database-url
+  DATABASE_URL: postgres://family:family@postgres:5432/family
+
+services:
+  postgres:
+    image: postgres:18-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: family
+      POSTGRES_PASSWORD: family
+      POSTGRES_DB: family
+    ports:
+      - "5432:5432"
+    volumes:
+      # postgres:18 keeps its data in /var/lib/postgresql/<major>/docker and
+      # refuses to start against a mount at the old /var/lib/postgresql/data.
+      - postgres-data:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U family"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  web:
+    <<: *app
+    command: web
+    ports:
+      - "3000:3000"
+    environment:
+      <<: *database-url
+      BETTER_AUTH_SECRET: ${BETTER_AUTH_SECRET:-dev-secret-change-me}
+      BETTER_AUTH_URL: ${BETTER_AUTH_URL:-http://localhost:3000}
+      SIGNUP_MODE: ${SIGNUP_MODE:-invite}
+      AUTH_RATE_LIMIT: ${AUTH_RATE_LIMIT:-on}
+      SMTP_HOST: ${SMTP_HOST:-}
+      SMTP_PORT: ${SMTP_PORT:-587}
+      SMTP_USER: ${SMTP_USER:-}
+      SMTP_PASS: ${SMTP_PASS:-}
+      SMTP_FROM: ${SMTP_FROM:-}
+    healthcheck:
+      test: [
+          "CMD",
+          "wget",
+          "--quiet",
+          "--spider",
+          # 127.0.0.1, not localhost: inside the container that resolves to
+          # ::1 first, and the server listens on IPv4 only.
+          "http://127.0.0.1:3000/api/health",
+        ]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 15s
+
+  worker:
+    <<: *app
+    command: worker
+    environment:
+      <<: *database-url
+
+  realtime:
+    <<: *app
+    command: realtime
+
+volumes:
+  postgres-data:

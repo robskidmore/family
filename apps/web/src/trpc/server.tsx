@@ -1,13 +1,17 @@
 import type { TRPCQueryOptions } from "@trpc/tanstack-react-query";
 import { cache } from "react";
-import { headers } from "next/headers";
+import { cookies, headers as nextHeaders } from "next/headers";
 import { dehydrate, HydrationBoundary } from "@tanstack/react-query";
 import { createTRPCOptionsProxy } from "@trpc/tanstack-react-query";
 
 import type { AppRouter } from "@family/api";
-import { appRouter, createTRPCContext } from "@family/api";
+import { appRouter, createCallerFactory, createTRPCContext } from "@family/api";
 
+import { env } from "~/env";
+import { ACTIVE_HOUSEHOLD_COOKIE } from "~/lib/household-cookie";
+import { getSession } from "~/server/auth";
 import { db } from "~/server/db";
+import { mailer } from "~/server/mailer";
 import { createQueryClient } from "./query-client";
 
 /**
@@ -15,11 +19,25 @@ import { createQueryClient } from "./query-client";
  * handling a tRPC call from a React Server Component.
  */
 const createContext = cache(async () => {
-  const heads = new Headers(await headers());
-  heads.set("x-trpc-source", "rsc");
+  const [authSession, cookieStore, requestHeaders] = await Promise.all([
+    getSession(),
+    cookies(),
+    nextHeaders(),
+  ]);
 
-  return createTRPCContext({ db, headers: heads });
+  return createTRPCContext({
+    db,
+    session: authSession ? { user: authSession.user } : null,
+    activeHouseholdId: cookieStore.get(ACTIVE_HOUSEHOLD_COOKIE)?.value ?? null,
+    mailer,
+    baseUrl: env.BETTER_AUTH_URL ?? `https://${requestHeaders.get("host")}`,
+  });
 });
+
+/** A direct caller for Server Components that just need the data, with no React Query cache. */
+export const createCaller = cache(async () =>
+  createCallerFactory(appRouter)(await createContext()),
+);
 
 const getQueryClient = cache(createQueryClient);
 

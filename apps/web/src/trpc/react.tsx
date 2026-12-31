@@ -14,6 +14,7 @@ import SuperJSON from "superjson";
 import type { AppRouter } from "@family/api";
 
 import { env } from "~/env";
+import { getActiveHouseholdCookie } from "~/lib/household-cookie";
 import { createQueryClient } from "./query-client";
 
 let clientQueryClientSingleton: QueryClient | undefined = undefined;
@@ -46,6 +47,10 @@ export function TRPCReactProvider(props: { children: React.ReactNode }) {
           headers() {
             const headers = new Headers();
             headers.set("x-trpc-source", "nextjs-react");
+            const activeHouseholdId = getActiveHouseholdCookie();
+            if (activeHouseholdId) {
+              headers.set("x-household-id", activeHouseholdId);
+            }
             return headers;
           },
         }),

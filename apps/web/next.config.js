@@ -8,6 +8,9 @@ await jiti.import("./src/env");
 /** @type {import("next").NextConfig} */
 const config = {
   output: "standalone",
+  // Traces from the monorepo root so the standalone output includes the
+  // workspace packages Docker needs to copy alongside it.
+  outputFileTracingRoot: new URL("../..", import.meta.url).pathname,
   transpilePackages: [
     "@family/api",
     "@family/db",

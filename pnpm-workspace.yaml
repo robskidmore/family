@@ -35,3 +35,6 @@ allowBuilds:
 publicHoistPattern:
   - "@ianvs/prettier-plugin-sort-imports"
   - prettier-plugin-tailwindcss
+
+minimumReleaseAgeExclude:
+  - nodemailer@11.3.0
